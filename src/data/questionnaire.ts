@@ -47,6 +47,9 @@ export const QUESTION_SECTIONS: Section[] = [
       { id: 'fatigue', label: '疲労感', type: 'single', options: ['ほとんどない', 'ときどきある', 'いつも疲れている'] },
       { id: 'sleep', label: '睡眠の質', type: 'single', options: ['よく眠れる', '寝つきが悪い・途中で目が覚める', '眠りが浅く疲れが取れない'] },
       { id: 'bowel', label: '便通', type: 'single', options: ['毎日〜2日に1回', '3日以上出ないことがある', '下痢しやすい'] },
+      { id: 'stool_shape', label: 'ふだんの便の形', type: 'single', options: ['ふつう（バナナ状・やわらかめ）', '硬い・コロコロ', '泥状・水っぽい', 'わからない'] },
+      { id: 'stool_color', label: '最近の便の色', type: 'single', options: ['茶色・黄土色', '黒っぽい（タール状）', '赤い・血が混じる', '白っぽい・灰色', 'わからない'], help: '黒・赤・白は受診を勧める目安になります' },
+      { id: 'urine', label: '排尿（当てはまるもの・複数選択）', type: 'multi', options: ['昼間に8回以上トイレに行く', '夜、トイレのために1回以上起きる', '尿の色が濃いことが多い', '尿が赤っぽい・茶色い', '特になし'] },
       { id: 'appetite', label: '食欲', type: 'single', options: ['ある', 'やや落ちている', '著しく落ちている'] },
       { id: 'weakness', label: '筋力低下', type: 'single', options: ['感じない', '少し感じる', 'はっきり感じる（立ち上がり・歩行がつらい）'] },
       { id: 'weight_change', label: '体重の変化（この6か月）', type: 'single', options: ['ほぼ変化なし', '意図して減らした', '意図せず減った', '増えた'], note: true },
@@ -115,8 +118,14 @@ export function analyzeAnswers(a: Record<string, AnswerValue>): { suggestions: S
     add('fatigue', '疲労感の背景', 'エネルギー不足・鉄・ビタミンB1・たんぱく質の不足のほか、睡眠や病気が原因のこともあります。', ['energy', 'fe', 'vitB1', 'protein']);
   if (a.sleep && a.sleep !== 'よく眠れる')
     add('sleep', '睡眠と食事', '夕食の時間、カフェイン・飲酒のタイミングを確認します。', []);
-  if (has(a.bowel, '3日以上出ないことがある'))
-    add('bowel', '便通（食物繊維・水分）', '食物繊維と水分が足りているかを確認します。', ['fiber']);
+  if (has(a.bowel, '3日以上出ないことがある') || has(a.stool_shape, '硬い・コロコロ'))
+    add('bowel', '便通（食物繊維・水分）', '食物繊維と水分、朝食・食事量が足りているかを確認します。「体調記録」で1〜2週間、排便回数と便の形を記録してもらうと変化が分かります。', ['fiber']);
+  if (has(a.bowel, '下痢しやすい') || has(a.stool_shape, '泥状・水っぽい'))
+    add('loose', 'ゆるい便', '脂質の多い食事・アルコール・冷たい飲み物・乳製品との関係を確認します。続く場合は医療機関への相談を。', []);
+  if (has(a.urine, '尿の色が濃いことが多い') && !has(a.water, '1.5L以上'))
+    add('urine_dark', '水分不足のサイン', '尿の色が濃い日が多く、水分不足の可能性があります。「体調記録」で飲んだ量と尿の色を記録してもらいましょう。', []);
+  if (has(a.urine, '夜、トイレのために1回以上起きる') || has(a.urine, '昼間に8回以上トイレに行く'))
+    add('urine_freq', '排尿回数と水分・カフェインのとり方', '飲む量・時間帯（寝る前）、カフェイン・アルコールを確認します。困っている場合は泌尿器科への相談を勧めます。', []);
   if (has(a.appetite, 'やや落ちている'))
     add('appetite', '食欲低下への工夫', '少量でも栄養がとれる食品（卵・乳製品・豆腐など）や、食事回数を増やす工夫を提案します。', ['energy', 'protein']);
   if (a.weakness && a.weakness !== '感じない')
@@ -129,6 +138,14 @@ export function analyzeAnswers(a: Record<string, AnswerValue>): { suggestions: S
     add('injury', '回復を支える栄養', 'エネルギー・たんぱく質・ビタミンC・亜鉛・カルシウム・ビタミンDを確認します。', ['energy', 'protein', 'vitC', 'zn', 'ca', 'vitD']);
 
   // 医療機関への相談を促すサイン
+  if (has(a.stool_color, '黒っぽい（タール状）'))
+    f.push({ id: 'stool_black', message: '黒い（タール状の）便の訴えがあります。胃や十二指腸などからの出血のおそれがあるため、早めの医療機関受診を勧めてください（鉄剤で黒くなることもあります）。' });
+  if (has(a.stool_color, '赤い・血が混じる'))
+    f.push({ id: 'stool_red', message: '便に血が混じる・赤い便の訴えがあります。医療機関（消化器内科など）への相談を勧めてください。' });
+  if (has(a.stool_color, '白っぽい・灰色'))
+    f.push({ id: 'stool_white', message: '白っぽい便の訴えがあります。医療機関への相談を勧めてください。' });
+  if (has(a.urine, '尿が赤っぽい・茶色い'))
+    f.push({ id: 'urine_red', message: '赤っぽい・茶色い尿の訴えがあります。医療機関（泌尿器科・内科）への相談を勧めてください。' });
   if (has(a.appetite, '著しく落ちている'))
     f.push({ id: 'appetite', message: '著しい食欲低下があります。原因の確認のため、医療機関（かかりつけ医）への相談を勧めてください。' });
   if (has(a.weight_change, '意図せず減った'))

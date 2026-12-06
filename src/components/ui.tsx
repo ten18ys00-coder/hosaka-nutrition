@@ -65,19 +65,21 @@ export function PageHeader({ title, subtitle, actions, icon }: { title: string; 
   );
 }
 
-export function Field({ label, required, hint, error, children, className }: {
+export function Field({ label, required, hint, error, children, className, group }: {
   label: React.ReactNode; required?: boolean; hint?: React.ReactNode; error?: string | null; children: React.ReactNode; className?: string;
+  /** ボタンの集まり（選択肢・増減ボタンなど）を囲むとき。<label>で囲むと見出しを押しただけで最初のボタンが押されてしまうため */
+  group?: boolean;
 }) {
-  return (
-    <label className={cx('block', className)}>
-      <span className="mb-1 flex items-center gap-1 text-sm font-medium text-ink">
-        {label}
-        {required && <span className="rounded bg-rose-50 px-1 text-[11px] font-bold text-rose-700">必須</span>}
-      </span>
-      {children}
-      {error ? <span className="mt-1 block text-[13px] text-rose-700">{error}</span> : hint ? <span className="mt-1 block text-[13px] text-muted">{hint}</span> : null}
-    </label>
+  const id = React.useId();
+  const caption = (
+    <span id={id} className="mb-1 flex items-center gap-1 text-sm font-medium text-ink">
+      {label}
+      {required && <span className="rounded bg-rose-50 px-1 text-[11px] font-bold text-rose-700">必須</span>}
+    </span>
   );
+  const foot = error ? <span className="mt-1 block text-[13px] text-rose-700">{error}</span> : hint ? <span className="mt-1 block text-[13px] text-muted">{hint}</span> : null;
+  if (group) return <div role="group" aria-labelledby={id} className={cx('block', className)}>{caption}{children}{foot}</div>;
+  return <label className={cx('block', className)}>{caption}{children}{foot}</label>;
 }
 
 const inputCls = 'w-full rounded-lg border border-sage-200 bg-white px-3 h-11 text-ink placeholder:text-stone-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand-100';

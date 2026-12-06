@@ -52,7 +52,7 @@ function MaterialEditor({ open, initial, onClose }: { open: boolean; initial: Ma
               <TextInput list="mat-cats" value={m.category} onChange={(e) => setM({ ...m, category: e.target.value })} />
               <datalist id="mat-cats">{cats.map((c) => <option key={c} value={c} />)}</datalist>
             </Field>
-            <Field label="対象"><Chips size="sm" options={['患者向け', 'スタッフ向け']} value={m.audience} onChange={(v) => v && setM({ ...m, audience: v as MaterialDoc['audience'] })} /></Field>
+            <Field group label="対象"><Chips size="sm" options={['患者向け', 'スタッフ向け']} value={m.audience} onChange={(v) => v && setM({ ...m, audience: v as MaterialDoc['audience'] })} /></Field>
             <Field label="対象月（毎月の資料）" hint="空欄＝通年"><NumberInput value={m.month ?? null} onChange={(v) => setM({ ...m, month: v != null ? Math.min(12, Math.max(1, Math.round(v))) : null })} unit="月" /></Field>
             <Field label="タグ" hint="読点（、）区切り"><TextInput value={m.tags.join('、')} onChange={(e) => setM({ ...m, tags: e.target.value.split(/[、,]/).map((x) => x.trim()).filter(Boolean) })} /></Field>
           </div>

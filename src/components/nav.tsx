@@ -1,13 +1,13 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
 import {
-  BookOpen, Calculator, ClipboardList, Database, FileText, FolderOpen, Home, Package, Settings, TrendingUp, Users, UtensilsCrossed, type LucideIcon,
+  Activity, BookOpen, Calculator, ClipboardList, Database, FileText, FolderOpen, Home, Package, Settings, Sparkles, TrendingUp, Users, UtensilsCrossed, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from '../store/store';
 import { lsGetJSON, lsSetJSON } from '../store/backend';
 import { calcAge } from '../lib/calc';
 import { Select, cx } from './ui';
 
-export type PageKey = 'home' | 'patients' | 'questionnaire' | 'calc' | 'meals' | 'guidance' | 'progress' | 'dictionary' | 'foods' | 'library' | 'products' | 'config';
+export type PageKey = 'home' | 'patients' | 'questionnaire' | 'calc' | 'meals' | 'guidance' | 'progress' | 'condition' | 'skin' | 'dictionary' | 'foods' | 'library' | 'products' | 'config';
 
 export const PAGES: { key: PageKey; label: string; icon: LucideIcon; group: string }[] = [
   { key: 'home', label: 'ホーム', icon: Home, group: '' },
@@ -17,6 +17,8 @@ export const PAGES: { key: PageKey; label: string; icon: LucideIcon; group: stri
   { key: 'meals', label: '食事分析', icon: UtensilsCrossed, group: '患者' },
   { key: 'guidance', label: '個別栄養指導', icon: FileText, group: '患者' },
   { key: 'progress', label: '経過管理', icon: TrendingUp, group: '患者' },
+  { key: 'condition', label: '体調記録', icon: Activity, group: '患者' },
+  { key: 'skin', label: '肌分析', icon: Sparkles, group: '患者' },
   { key: 'dictionary', label: '栄養素辞典', icon: BookOpen, group: '知識・資料' },
   { key: 'foods', label: '食品データベース', icon: Database, group: '知識・資料' },
   { key: 'library', label: '資料ライブラリ', icon: FolderOpen, group: '知識・資料' },

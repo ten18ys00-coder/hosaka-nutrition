@@ -89,6 +89,10 @@ export interface Patient extends BaseEntity {
   is_student: boolean;
   student: StudentInfo;
   guidance_active: boolean; // 栄養指導中
+  // 体重管理（任意）
+  weight_goal?: 'lose' | 'maintain' | 'gain' | 'none';
+  target_weight_kg?: number | null;
+  target_date?: string | null;
 }
 
 export type AnswerValue = string | string[];
@@ -211,6 +215,7 @@ export interface ProgressRecord extends BaseEntity {
   body_fat_pct: number | null;
   skeletal_muscle_kg: number | null;
   sleep_hours: number | null;
+  body_water_pct?: number | null; // 体水分率（体組成計）
   fatigue: number | null; // 1(少ない)〜5(強い)
   meal_summary: string;
   intake_summary: string;
@@ -218,6 +223,36 @@ export interface ProgressRecord extends BaseEntity {
   guidance_content: string;
   next_goal: string;
   next_check: string;
+  staff: string;
+}
+
+export type StoolColor = 'brown' | 'yellow' | 'green' | 'black' | 'red' | 'white';
+export type UrineColor = 'clear' | 'pale' | 'yellow' | 'dark' | 'brown_red';
+
+/** 毎日の体調記録（1患者1日1件。体重・排便・排尿・水分） */
+export interface BodyLog extends BaseEntity {
+  patient_id: string;
+  date: string;
+  weight_kg: number | null;
+  body_fat_pct: number | null;
+  bowel_count: number | null; // 排便回数（回/日）
+  stool_form: number | null; // ブリストル便形状スケール 1〜7
+  stool_color: StoolColor | '';
+  urine_day: number | null; // 起きている間の排尿回数
+  urine_night: number | null; // 就寝中に排尿で起きた回数
+  urine_color: UrineColor | '';
+  water_ml: number | null; // 飲み物でとった水分（mL）
+  memo: string;
+  staff: string;
+}
+
+/** 肌分析（チェック＋測定値） */
+export interface SkinCheck extends BaseEntity {
+  patient_id: string;
+  date: string;
+  scores: Record<string, number>; // 項目ごと 0（気にならない）〜3（とても気になる）
+  device: { moisture: number | null; oil: number | null; elasticity: number | null; site: string; name: string };
+  notes: string;
   staff: string;
 }
 
@@ -262,7 +297,9 @@ export type CollectionName =
   | 'progress'
   | 'products'
   | 'settings'
-  | 'audit_logs';
+  | 'audit_logs'
+  | 'body_logs'
+  | 'skin_checks';
 
 export interface CollectionMap {
   patients: Patient;
@@ -277,4 +314,6 @@ export interface CollectionMap {
   products: Product;
   settings: ClinicSettings;
   audit_logs: AuditDay;
+  body_logs: BodyLog;
+  skin_checks: SkinCheck;
 }

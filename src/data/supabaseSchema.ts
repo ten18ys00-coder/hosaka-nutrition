@@ -22,9 +22,19 @@ create table patients (
   medical_history text, medications text, allergies text,
   visit_status text, purposes text[], purpose_note text, staff_memo text,
   menstruation text, is_student boolean, student jsonb, guidance_active boolean,
+  weight_goal text check (weight_goal in ('lose','maintain','gain','none')), target_weight_kg numeric, target_date date,
   created_at timestamptz default now(), updated_at timestamptz default now(),
   created_by uuid references staff_profiles(id), updated_by uuid references staff_profiles(id)
 );
+
+create table body_logs (id text primary key, patient_id text references patients(id) on delete cascade,
+  date date not null, weight_kg numeric, body_fat_pct numeric, bowel_count int, stool_form int check (stool_form between 1 and 7),
+  stool_color text, urine_day int, urine_night int, urine_color text, water_ml int, memo text, staff text,
+  created_at timestamptz default now(), updated_at timestamptz default now(), unique (patient_id, date));
+
+create table skin_checks (id text primary key, patient_id text references patients(id) on delete cascade,
+  date date not null, scores jsonb not null, device jsonb, notes text, staff text,
+  created_at timestamptz default now(), updated_at timestamptz default now());
 
 create table questionnaires (id text primary key, patient_id text references patients(id) on delete cascade,
   date date, answers jsonb, notes jsonb, free_text text, staff text, created_at timestamptz default now(), updated_at timestamptz default now());

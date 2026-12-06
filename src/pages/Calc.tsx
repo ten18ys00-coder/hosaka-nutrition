@@ -73,7 +73,7 @@ function CalcBody({ p }: { p: Patient }) {
         <div className="space-y-4">
           <Card title="計算の条件" subtitle={`${AGE_GROUP_LABEL[r.energy.group ?? '18-29'] ?? ''}・${p.sex === 'male' ? '男性' : '女性'}の基準を使用`}>
             <div className="space-y-4">
-              <Field label="身体活動レベル" hint={ACTIVITY_HINT[plan.activity_level]}>
+              <Field group label="身体活動レベル" hint={ACTIVITY_HINT[plan.activity_level]}>
                 <Chips size="sm" options={['低い', 'ふつう', '高い']} value={ACTIVITY_LABEL[plan.activity_level]} onChange={(val) => set('activity_level', val === '低い' ? 'low' : val === '高い' ? 'high' : 'moderate')} />
               </Field>
               <Field label="基礎代謝量の推定方法">

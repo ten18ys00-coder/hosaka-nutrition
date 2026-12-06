@@ -29,7 +29,7 @@ function ProductForm({ initial, onClose }: { initial: Product; onClose: () => vo
           <Field label="1回の摂取目安（表示）"><TextInput value={p.serving_label} onChange={(e) => set('serving_label', e.target.value)} placeholder="例：1食（スプーン2杯）" /></Field>
           <Field label="1回量の重量"><NumberInput value={p.serving_grams} onChange={(v) => set('serving_grams', v)} unit="g" /></Field>
           <Field label="価格（税込）"><NumberInput value={p.price} onChange={(v) => set('price', v)} unit="円" /></Field>
-          <Field label="取り扱い"><Chips size="sm" options={['取扱中', '取扱終了']} value={p.active ? '取扱中' : '取扱終了'} onChange={(v) => set('active', v !== '取扱終了')} /></Field>
+          <Field group label="取り扱い"><Chips size="sm" options={['取扱中', '取扱終了']} value={p.active ? '取扱中' : '取扱終了'} onChange={(v) => set('active', v !== '取扱終了')} /></Field>
         </div>
         <Field label="原材料"><TextArea value={p.ingredients} onChange={(e) => set('ingredients', e.target.value)} /></Field>
         <div>

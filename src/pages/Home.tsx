@@ -1,15 +1,18 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, CalendarHeart, ChefHat, ClipboardList, Leaf, Search, Sprout } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarHeart, ChefHat, ClipboardList, Leaf, Search, Sprout } from 'lucide-react';
 import { useStore } from '../store/store';
 import { PAGES, useNav } from '../components/nav';
-import { Button, Card, DemoBadge, Pill, Stat, TextInput } from '../components/ui';
+import { Badge, Button, Card, DemoBadge, Pill, Stat, TextInput } from '../components/ui';
+import { addDays, conditionAlerts } from '../data/condition';
+import { analyzeWeight, weightSeries } from '../lib/weight';
+import { todayStr, type Tone } from '../lib/calc';
 import { MONTHLY_THEMES, RECIPES } from '../data/seasonal';
 import { calcAge, fmt } from '../lib/calc';
 import { recipeTotals } from '../components/MaterialBody';
 import { PURPOSE_MAP } from '../data/purposes';
 
 export default function HomePage() {
-  const { patients, progress, questionnaires, guidanceDocs, materials, foodMap, patientMap, settings } = useStore();
+  const { patients, progress, questionnaires, guidanceDocs, materials, foodMap, patientMap, settings, bodyLogs } = useStore();
   const { go } = useNav();
   const [q, setQ] = useState('');
   const now = new Date();
@@ -27,6 +30,19 @@ export default function HomePage() {
     guidanceDocs.forEach((r) => rows.push({ date: r.date, patientId: r.patient_id, kind: '指導書', text: r.priorities, page: 'guidance', sub: r.id }));
     return rows.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7);
   }, [progress, questionnaires, guidanceDocs]);
+
+  // 確認が必要な患者（便・尿の色の受診目安、体重の急な変化）
+  const checks = useMemo(() => {
+    const since = addDays(todayStr(), -30);
+    const rows: { patientId: string; tone: Tone; text: string; sub?: string }[] = [];
+    for (const p of patients) {
+      const logs = bodyLogs.filter((l) => l.patient_id === p.id && l.date >= since);
+      conditionAlerts(logs).slice(0, 2).forEach((a) => rows.push({ patientId: p.id, tone: a.tone, text: `${a.date.slice(5).replace('-', '/')} ${a.title}` }));
+      const w = analyzeWeight(p, weightSeries(p, progress, bodyLogs));
+      if (w.latest && w.latest.date >= addDays(todayStr(), -60)) w.messages.filter((m) => m.tone === 'warn' || m.tone === 'alert').slice(0, 1).forEach((m) => rows.push({ patientId: p.id, tone: m.tone, text: m.text, sub: 'weight' }));
+    }
+    return rows.sort((a, b) => (a.tone === 'alert' ? 0 : 1) - (b.tone === 'alert' ? 0 : 1)).slice(0, 8);
+  }, [patients, bodyLogs, progress]);
 
   const hits = q.trim() ? patients.filter((p) => [p.name, p.name_kana, p.patient_no].some((x) => x.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 6) : [];
 
@@ -67,6 +83,24 @@ export default function HomePage() {
         <Stat label="今月の問診" value={questionnaires.filter((x) => x.date.startsWith(ym)).length} unit="件" />
         <Stat label="今月の指導記録" value={progress.filter((x) => x.date.startsWith(ym)).length + guidanceDocs.filter((x) => x.date.startsWith(ym)).length} unit="件" />
       </div>
+
+      {checks.length > 0 && (
+        <Card title="確認が必要な患者" subtitle="体調記録（直近30日）の便・尿の色と、体重の変化から" icon={<AlertTriangle size={18} />}>
+          <ul className="divide-y divide-line">
+            {checks.map((c, i) => {
+              const p = patientMap[c.patientId];
+              return (
+                <li key={i}>
+                  <button type="button" onClick={() => go('condition', { patientId: c.patientId, sub: c.sub })} className="flex w-full flex-wrap items-start gap-x-3 gap-y-1 py-2.5 text-left hover:bg-brand-50/50">
+                    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"><Badge tone={c.tone}>{c.tone === 'alert' ? '受診の目安' : '要確認'}</Badge><span className="font-medium text-ink">{p?.name}</span>{p?.is_demo && <DemoBadge />}</span>
+                    <span className="min-w-0 flex-1 text-sm text-ink">{c.text}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card title="最近の栄養指導記録" icon={<ClipboardList size={18} />} actions={<Button size="sm" variant="ghost" onClick={() => go('patients')}>患者一覧 <ArrowRight size={14} /></Button>}>

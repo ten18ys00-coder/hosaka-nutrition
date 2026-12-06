@@ -78,11 +78,11 @@ export function PatientForm({ initial, onDone }: { initial: Patient; onDone: (p:
           <Field label="生年月日" required error={err('birth_date')} hint={age != null ? `年齢：${age}歳（自動計算）` : undefined}>
             <TextInput type="date" value={p.birth_date} onChange={(e) => set('birth_date', e.target.value)} invalid={!!err('birth_date')} max={todayStr()} />
           </Field>
-          <Field label="性別" required>
+          <Field group label="性別" required>
             <Chips options={['女性', '男性']} value={p.sex === 'male' ? '男性' : '女性'} onChange={(v) => set('sex', v === '男性' ? 'male' : 'female')} />
           </Field>
           {p.sex === 'female' && age != null && age >= 10 && age < 65 && (
-            <Field label="月経" hint="鉄の基準値（月経あり/なし）の切り替えに使います">
+            <Field group label="月経" hint="鉄の基準値（月経あり/なし）の切り替えに使います">
               <Chips options={['あり', 'なし', '未確認']} value={p.menstruation === 'yes' ? 'あり' : p.menstruation === 'no' ? 'なし' : '未確認'} onChange={(v) => set('menstruation', v === 'あり' ? 'yes' : v === 'なし' ? 'no' : 'unknown')} />
             </Field>
           )}
@@ -92,7 +92,7 @@ export function PatientForm({ initial, onDone }: { initial: Patient; onDone: (p:
               {['通院中', '経過観察', '休止', '終了'].map((s) => <option key={s}>{s}</option>)}
             </Select>
           </Field>
-          <Field label="栄養指導">
+          <Field group label="栄養指導">
             <Chips options={['指導中', '指導なし']} value={p.guidance_active ? '指導中' : '指導なし'} onChange={(v) => set('guidance_active', v === '指導中')} />
           </Field>
         </div>
@@ -110,7 +110,7 @@ export function PatientForm({ initial, onDone }: { initial: Patient; onDone: (p:
 
       <Card title="生活・健康情報">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="身体活動レベル" hint={ACTIVITY_HINT[p.activity_level]}>
+          <Field group label="身体活動レベル" hint={ACTIVITY_HINT[p.activity_level]}>
             <Chips options={['低い', 'ふつう', '高い']} value={ACTIVITY_LABEL[p.activity_level]} onChange={(v) => set('activity_level', v === '低い' ? 'low' : v === '高い' ? 'high' : 'moderate')} />
           </Field>
           <Field label="睡眠時間" error={err('sleep_hours')}><NumberInput value={p.sleep_hours} onChange={(v) => set('sleep_hours', v)} unit="時間" invalid={!!err('sleep_hours')} /></Field>

@@ -5,6 +5,9 @@ import { uid, useDraft, useStore } from '../store/store';
 import { PatientPicker, useCurrentPatient, useNav } from '../components/nav';
 import { Badge, Button, Card, Chips, EmptyState, Field, Notice, NumberInput, PageHeader, Pill, Select, Tabs, TextArea, TextInput, useConfirm, useToast, cx } from '../components/ui';
 import { PrintPreview } from '../components/PrintPreview';
+import { WATER_TARGET_ML, addDays, summarizeWeek } from '../data/condition';
+import { analyzeSkin } from '../data/skin';
+import { analyzeWeight, weightSeries } from '../lib/weight';
 import { PURPOSES, PURPOSE_MAP } from '../data/purposes';
 import { DRI_DIGITS, NUTRIENT_MAP } from '../data/nutrients';
 import { RECIPES } from '../data/seasonal';
@@ -55,7 +58,7 @@ function PurposeGuide({ keys }: { keys: PurposeKey[] }) {
 
 /** 患者データから指導書の下書きを決定論的に作成（AIは使用しない） */
 function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null, ctx: ReturnType<typeof useGuidanceContext>, staff: string): GuidanceDoc {
-  const { avg, nDays, latestQ, foodMap, planId } = ctx;
+  const { avg, nDays, latestQ, foodMap, planId, week, weight, skin } = ctx;
   const low: NutrientKey[] = [];
   const good: NutrientKey[] = [];
   if (avg && plan) {
@@ -79,11 +82,30 @@ function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null,
   if (latestQ?.answers.breakfast && latestQ.answers.breakfast !== '毎日食べる') tendency.push(`朝食は「${latestQ.answers.breakfast}」とのことでした。`);
   if (latestQ?.free_text) tendency.push(`（お話より）${latestQ.free_text}`);
   if (nDays > 0 && nDays < 3) tendency.push('※記録が少ないため、あくまで目安です。');
+  // 体重・体調記録・肌分析
+  const goal = p.weight_goal ?? 'none';
+  if (weight.latest && weight.target && (goal === 'lose' || goal === 'gain'))
+    tendency.push(`体重は${fmt(weight.latest.weight, 1)}kg。目標の${fmt(weight.target.kg, 1)}kgまで、あと${fmt(Math.abs(weight.target.diff), 1)}kgです。`);
+  const extra: string[] = [];
+  if (week) {
+    if (week.bowelPerWeek != null && (week.bowelPerWeek < 3 || week.hardDays >= 2)) {
+      tendency.push(`体調記録では、排便が週${fmt(week.bowelPerWeek, 1)}回ほど${week.hardDays >= 2 ? '、硬い便の日もありました' : 'でした'}。`);
+      extra.push('水分と食物繊維（野菜・きのこ・海藻・豆・果物）を毎日とる');
+    }
+    if (week.waterAvg != null && week.waterAvg < WATER_TARGET_ML) {
+      tendency.push(`飲み物の水分は1日平均${fmt(week.waterAvg, 0)}mLでした（目安は約1.2L）。`);
+      extra.push('飲み物はコップ6杯（約1.2L）を目安に、こまめに');
+    }
+  }
+  const skinTop = skin ? analyzeSkin(skin.scores).top.slice(0, 2) : [];
+  if (skinTop.length) tendency.push(`肌の悩み：${skinTop.map((i) => i.label).join('・')}が気になるとのことでした。`);
 
   const priorities: string[] = [];
   priorityNutrients.forEach((k) => priorities.push(k === 'salt' ? '食塩を控える（汁物・麺の汁・調味料の量を見直す）' : `${NUTRIENT_MAP[k].name}を増やす`));
   qSug.filter((s) => !s.nutrients.some((n) => priorityNutrients.includes(n))).slice(0, Math.max(0, 3 - priorities.length)).forEach((s) => priorities.push(s.title));
   if (!priorities.length && purposes.length) priorities.push(...PURPOSE_MAP[purposes[0]].focus.slice(0, 2));
+  extra.filter((x) => !priorities.includes(x)).slice(0, Math.max(1, 4 - priorities.length)).forEach((x) => priorities.push(x));
+  if (goal === 'lose' && weight.target) priorities.push('減量は1か月に1〜2kgまで。食事を抜かず、たんぱく質はしっかりとる');
 
   // おすすめ食品：重点栄養素を1食で多く含むもの（目的の推奨食品を優先）
   const pool = [...new Set(purposes.flatMap((k) => PURPOSE_MAP[k].foods))].map((id) => foodMap[id]).filter(Boolean);
@@ -98,6 +120,7 @@ function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null,
   const menu = [
     ...purposes.flatMap((k) => PURPOSE_MAP[k].patientTips.slice(0, 2)),
     ...recipeIdx.map((r) => `おすすめ：${r.title}（${r.point}）`),
+    ...skinTop.flatMap((i) => i.tips.slice(0, 1)),
   ];
   const nextGoals = priorities.slice(0, 2).map((x) => `${x}（次回までに、できた日をメモしてみましょう）`);
 
@@ -115,10 +138,14 @@ function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null,
 }
 
 function useGuidanceContext(p: Patient) {
-  const { mealDays, foodMap, questionnaires, plans } = useStore();
+  const { mealDays, foodMap, questionnaires, plans, bodyLogs, skinChecks, progress } = useStore();
   const days = mealDays.filter((d) => d.patient_id === p.id).slice(0, 7);
   const avg = days.length ? averageTotals(days.map((d) => dayTotals(d, foodMap))) : null;
-  return { avg, nDays: days.length, latestQ: questionnaires.find((q) => q.patient_id === p.id) ?? null, foodMap, planId: plans.find((x) => x.patient_id === p.id)?.id ?? null };
+  const logs = bodyLogs.filter((l) => l.patient_id === p.id);
+  const week = logs.length && logs[0].date >= addDays(todayStr(), -14) ? summarizeWeek(logs, logs[0].date) : null;
+  const weight = analyzeWeight(p, weightSeries(p, progress, bodyLogs));
+  const skin = skinChecks.find((c) => c.patient_id === p.id && c.date >= addDays(todayStr(), -90)) ?? null;
+  return { avg, nDays: days.length, latestQ: questionnaires.find((q) => q.patient_id === p.id) ?? null, foodMap, planId: plans.find((x) => x.patient_id === p.id)?.id ?? null, week, weight, skin };
 }
 
 function Lines({ text }: { text: string }) {
@@ -216,7 +243,7 @@ function GuidanceEditor({ p, initial, onClose }: { p: Patient; initial: Guidance
       <div className="grid gap-4 lg:grid-cols-3">
         <Field label="指導日"><TextInput type="date" value={d.date} onChange={(e) => set('date', e.target.value)} /></Field>
         <Field label="担当スタッフ"><TextInput value={d.staff} onChange={(e) => set('staff', e.target.value)} /></Field>
-        <Field label="指導目的"><Chips multi size="sm" options={PURPOSES.map((x) => x.short)} value={d.purposes.map((k) => PURPOSE_MAP[k].short)} onChange={(v) => set('purposes', (v as string[]).map((s) => PURPOSES.find((x) => x.short === s)!.key))} /></Field>
+        <Field group label="指導目的"><Chips multi size="sm" options={PURPOSES.map((x) => x.short)} value={d.purposes.map((k) => PURPOSE_MAP[k].short)} onChange={(v) => set('purposes', (v as string[]).map((s) => PURPOSES.find((x) => x.short === s)!.key))} /></Field>
       </div>
       <Card title="1日の目標栄養摂取量" subtitle={plan?.energyTarget ? `栄養計算の結果を使用（エネルギー ${fmt(plan.energyTarget)}kcal）` : '栄養計算で目標を保存すると表示されます'}>
         <TextArea value={d.targets_text} onChange={(e) => set('targets_text', e.target.value)} placeholder="表の上に添える説明" />

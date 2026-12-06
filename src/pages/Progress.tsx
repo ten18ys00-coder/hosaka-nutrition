@@ -48,7 +48,7 @@ function MiniChart({ title, data, unit, digits = 1, higherIsBetter }: { title: s
 function blank(p: Patient, staff: string): ProgressRecord {
   return {
     id: uid('pr'), created_at: '', updated_at: '', patient_id: p.id, date: todayStr(), weight_kg: p.weight_kg, body_fat_pct: p.body_fat_pct, skeletal_muscle_kg: p.skeletal_muscle_kg,
-    sleep_hours: p.sleep_hours, fatigue: null, meal_summary: '', intake_summary: '', habit_improvement: '', guidance_content: '', next_goal: '', next_check: '', staff,
+    sleep_hours: p.sleep_hours, body_water_pct: null, fatigue: null, meal_summary: '', intake_summary: '', habit_improvement: '', guidance_content: '', next_goal: '', next_check: '', staff,
   };
 }
 
@@ -65,6 +65,7 @@ function RecordForm({ p, initial, onClose }: { p: Patient; initial: ProgressReco
   if (r.body_fat_pct != null && (r.body_fat_pct < 2 || r.body_fat_pct > 70)) errs.push('体脂肪率は2〜70%');
   if (r.skeletal_muscle_kg != null && (r.skeletal_muscle_kg < 5 || r.skeletal_muscle_kg > 80)) errs.push('骨格筋量は5〜80kg');
   if (r.sleep_hours != null && (r.sleep_hours < 0 || r.sleep_hours > 16)) errs.push('睡眠時間は0〜16時間');
+  if (r.body_water_pct != null && (r.body_water_pct < 20 || r.body_water_pct > 80)) errs.push('体水分率は20〜80%');
 
   const fillIntake = () => {
     const recent = mealDays.filter((d) => d.patient_id === p.id && d.date <= r.date).slice(0, 7);
@@ -97,8 +98,9 @@ function RecordForm({ p, initial, onClose }: { p: Patient; initial: ProgressReco
           <Field label="体脂肪率"><NumberInput value={r.body_fat_pct} onChange={(v) => set('body_fat_pct', v)} unit="%" /></Field>
           <Field label="骨格筋量"><NumberInput value={r.skeletal_muscle_kg} onChange={(v) => set('skeletal_muscle_kg', v)} unit="kg" /></Field>
           <Field label="睡眠時間"><NumberInput value={r.sleep_hours} onChange={(v) => set('sleep_hours', v)} unit="時間" /></Field>
+          <Field label="体水分率（体組成計・任意）"><NumberInput value={r.body_water_pct ?? null} onChange={(v) => set('body_water_pct', v)} unit="%" /></Field>
         </div>
-        <Field label="疲労感"><Chips size="sm" options={FATIGUE} value={r.fatigue ? FATIGUE[r.fatigue - 1] : ''} onChange={(v) => set('fatigue', v ? Number(String(v)[0]) : null)} /></Field>
+        <Field group label="疲労感"><Chips size="sm" options={FATIGUE} value={r.fatigue ? FATIGUE[r.fatigue - 1] : ''} onChange={(v) => set('fatigue', v ? Number(String(v)[0]) : null)} /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="食事内容（傾向）"><TextArea value={r.meal_summary} onChange={(e) => set('meal_summary', e.target.value)} /></Field>
           <Field label="栄養摂取量" hint={<button type="button" className="text-brand underline" onClick={fillIntake}>食事記録（直近7日まで）の平均を入れる</button>}><TextArea value={r.intake_summary} onChange={(e) => set('intake_summary', e.target.value)} /></Field>
@@ -166,6 +168,7 @@ function ProgressBody({ p }: { p: Patient }) {
             <MiniChart title="骨格筋量" unit="kg" data={series((r) => r.skeletal_muscle_kg)} higherIsBetter />
             <MiniChart title="睡眠時間" unit="時間" data={series((r) => r.sleep_hours)} higherIsBetter />
             <MiniChart title="疲労感（1〜5）" unit="" digits={0} data={series((r) => r.fatigue)} />
+            <MiniChart title="体水分率" unit="%" data={series((r) => r.body_water_pct ?? null)} higherIsBetter />
           </div>
           {intake.length > 0 && (
             <Card title="栄養摂取量の推移（食事記録から）" subtitle="記録日ごとの1日の合計">

@@ -13,6 +13,8 @@ import CalcPage from './pages/Calc';
 import MealsPage from './pages/Meals';
 import GuidancePage from './pages/Guidance';
 import ProgressPage from './pages/Progress';
+import ConditionPage from './pages/Condition';
+import SkinPage from './pages/Skin';
 import DictionaryPage from './pages/Dictionary';
 import FoodsPage from './pages/Foods';
 import LibraryPage from './pages/Library';
@@ -21,7 +23,7 @@ import ConfigPage from './pages/Config';
 
 const PAGE_COMPONENTS: Record<PageKey, React.ComponentType> = {
   home: HomePage, patients: PatientsPage, questionnaire: QuestionnairePage, calc: CalcPage, meals: MealsPage, guidance: GuidancePage,
-  progress: ProgressPage, dictionary: DictionaryPage, foods: FoodsPage, library: LibraryPage, products: ProductsPage, config: ConfigPage,
+  progress: ProgressPage, condition: ConditionPage, skin: SkinPage, dictionary: DictionaryPage, foods: FoodsPage, library: LibraryPage, products: ProductsPage, config: ConfigPage,
 };
 
 function Logo() {

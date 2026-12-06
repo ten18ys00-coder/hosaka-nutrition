@@ -1,6 +1,6 @@
 // 架空の初期データ（試作用）。実在の人物・患者とは関係ありません。
 import type {
-  ClinicSettings, Distribution, MealDay, MealItem, MealType, NutritionPlan, Patient, Product, ProgressRecord, QuestionnaireRecord,
+  BodyLog, ClinicSettings, Distribution, MealDay, MealItem, MealType, NutritionPlan, Patient, Product, ProgressRecord, QuestionnaireRecord, SkinCheck, StoolColor, UrineColor,
 } from '../types';
 
 const T = '2026-11-25T00:00:00.000Z';
@@ -15,6 +15,7 @@ export const DEMO_PATIENTS: Patient[] = [
     exercise_habit: 'ダイナフィット週1回、ウォーキング週2回（30分）', sleep_hours: 6.0, medical_history: '腰痛で通院中。その他特記なし', medications: 'なし', allergies: 'なし',
     visit_status: '通院中', purposes: ['beauty', 'bone', 'muscle'], purpose_note: '閉経後の骨の健康と筋力の維持。肌・髪のハリも気になる。', menstruation: 'no',
     staff_memo: '朝食はパンとコーヒーだけの日が多い。昼はコンビニのおにぎりが中心。', is_student: false, student: { ...emptyStudent }, guidance_active: true,
+    weight_goal: 'lose', target_weight_kg: 55.0, target_date: '2027-03-31',
   },
   {
     ...base, id: 'pt-demo-2', patient_no: 'P-0002', name: '佐藤 翔太（架空）', name_kana: 'さとう しょうた', birth_date: '2011-04-20', sex: 'male',
@@ -23,7 +24,7 @@ export const DEMO_PATIENTS: Patient[] = [
     visit_status: '通院中', purposes: ['athlete', 'recovery'], purpose_note: '捻挫からの復帰と、当たり負けしない体づくり。', menstruation: 'unknown',
     staff_memo: '保護者（母）が食事を作っている。指導書は保護者にも渡す。', is_student: true,
     student: { sport: 'サッカー（ミッドフィルダー）', practice_frequency: '週6日', practice_hours: 2.5, injury: '右足関節捻挫（2026年10月受傷、リハビリ中）', growth: 'この1年で身長＋5cm（伸びている途中）', snacking: '練習後はコンビニのおにぎりかパン。夕食まで2時間以上空く。' },
-    guidance_active: true,
+    guidance_active: true, weight_goal: 'gain', target_weight_kg: 58.0, target_date: '2027-04-30',
   },
   {
     ...base, id: 'pt-demo-3', patient_no: 'P-0003', name: '鈴木 一郎（架空）', name_kana: 'すずき いちろう', birth_date: '1946-02-03', sex: 'male',
@@ -31,6 +32,7 @@ export const DEMO_PATIENTS: Patient[] = [
     exercise_habit: '散歩 週2〜3回（以前より減った）', sleep_hours: 8.0, medical_history: '高血圧', medications: '降圧薬（内科で処方）', allergies: 'なし',
     visit_status: '経過観察', purposes: ['frailty', 'muscle', 'bone'], purpose_note: '立ち上がりがつらくなってきた。転ばない体づくり。', menstruation: 'unknown',
     staff_memo: '妻と二人暮らし。調理は妻。半年で体重が約2kg減少（内科受診を勧め済み）。', is_student: false, student: { ...emptyStudent }, guidance_active: true,
+    weight_goal: 'gain', target_weight_kg: 54.0, target_date: '2027-05-31',
   },
 ];
 
@@ -144,3 +146,41 @@ export const DEMO_PRODUCTS: Product[] = [
 export const DEFAULT_SETTINGS: ClinicSettings = {
   id: 'main', created_at: T, updated_at: T, clinic_name: 'ほさか整骨院', clinic_address: '栃木県宇都宮市上戸祭町702-4', staff_list: ['保坂'], show_demo: true,
 };
+
+// 毎日の体調記録（架空）：2026-11-22〜2026-12-05
+function days(from: string, n: number): string[] {
+  const out: string[] = [];
+  const d = new Date(from + 'T00:00:00Z');
+  for (let i = 0; i < n; i++) { out.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+  return out;
+}
+const log = (pid: string, date: string, v: Partial<BodyLog>): BodyLog => ({
+  ...base, id: `${pid}_${date}`, patient_id: pid, date, weight_kg: null, body_fat_pct: null, bowel_count: null, stool_form: null,
+  stool_color: '' as StoolColor | '', urine_day: null, urine_night: null, urine_color: '' as UrineColor | '', water_ml: null, memo: '', staff: '本人申告', ...v,
+});
+const D = days('2026-11-22', 14);
+const hW = [57.4, 57.3, 57.4, 57.2, 57.2, 57.1, 57.2, 57.0, 57.1, 57.0, 56.9, 57.0, 56.9, 56.8];
+const hB = [1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 2, 1, 1, 1];
+const hF = [4, 4, null, 3, 4, 4, 4, null, 3, 4, 5, 4, 4, 4];
+const hWater = [900, 1000, 800, 1100, 1200, 1000, 900, 1100, 1200, 1300, 1200, 1100, 1300, 1200];
+const iW = [52.3, 52.4, 52.2, 52.3, 52.2, 52.1, 52.2, 52.1, 52.0, 52.1, 52.0, 51.9, 52.0, 51.9];
+const iB = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0];
+export const DEMO_BODY_LOGS: BodyLog[] = [
+  ...D.map((d, i) => log('pt-demo-1', d, {
+    weight_kg: hW[i], bowel_count: hB[i], stool_form: hF[i], stool_color: hB[i] ? 'brown' : '', urine_day: [5, 6, 5, 6, 6, 5, 6][i % 7], urine_night: 0,
+    urine_color: i % 4 === 0 ? 'yellow' : 'pale', water_ml: hWater[i],
+  })),
+  ...D.map((d, i) => log('pt-demo-3', d, {
+    weight_kg: iW[i], bowel_count: iB[i], stool_form: iB[i] ? (i % 2 ? 1 : 2) : null, stool_color: iB[i] ? 'brown' : '', urine_day: [4, 5, 4, 4, 5, 4, 4][i % 7], urine_night: 2,
+    urine_color: i % 3 === 0 ? 'dark' : 'yellow', water_ml: [600, 700, 650, 800, 600, 700, 750][i % 7], memo: i === 6 ? '夜にトイレで2回起きる' : '', staff: '奥様が記録',
+  })),
+];
+
+export const DEMO_SKIN_CHECKS: SkinCheck[] = [
+  { ...base, id: 'sk-demo-1a', patient_id: 'pt-demo-1', date: '2026-11-15', staff: '保坂', notes: '冬になり乾燥が気になる。髪のパサつきも。',
+    scores: { dry: 3, rough: 2, sag: 2, wrinkle: 1, dull: 2, spot: 1, acne: 0, mouth: 1, hair: 2, nail: 1 },
+    device: { moisture: 34, oil: 11, elasticity: null, site: '頬', name: '（院内の肌測定器）' } },
+  { ...base, id: 'sk-demo-1b', patient_id: 'pt-demo-1', date: '2026-12-05', staff: '保坂', notes: '水分を意識して飲むようになった。',
+    scores: { dry: 2, rough: 1, sag: 2, wrinkle: 1, dull: 1, spot: 1, acne: 0, mouth: 0, hair: 2, nail: 1 },
+    device: { moisture: 39, oil: 12, elasticity: null, site: '頬', name: '（院内の肌測定器）' } },
+];
