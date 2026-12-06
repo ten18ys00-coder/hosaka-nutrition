@@ -1,13 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type {
-  AuditDay, BodyLog, SkinCheck, ClinicSettings, CollectionMap, CollectionName, Distribution, Food, GuidanceDoc, MaterialDoc, MealDay, NutritionPlan, Patient,
+  AuditDay, BodyLog, SkinCheck, CycleLog, CycleProfile, PatientLink, ClinicSettings, CollectionMap, CollectionName, Distribution, Food, GuidanceDoc, MaterialDoc, MealDay, NutritionPlan, Patient,
   Product, ProgressRecord, QuestionnaireRecord,
 } from '../types';
 import { COLLECTIONS, lsGetJSON, lsSetJSON, resolveBackend, type Backend, type BackendStatus, type Docs } from './backend';
 import { BUILTIN_FOODS, SAMPLE_MANUAL_FOODS } from '../data/foods';
 import { BUILTIN_MATERIALS } from '../data/materials';
 import {
-  DEFAULT_SETTINGS, DEMO_BODY_LOGS, DEMO_DISTRIBUTIONS, DEMO_MEAL_DAYS, DEMO_PATIENTS, DEMO_PLANS, DEMO_PROGRESS, DEMO_PRODUCTS, DEMO_QUESTIONNAIRES, DEMO_SKIN_CHECKS,
+  DEFAULT_SETTINGS, DEMO_BODY_LOGS, DEMO_DISTRIBUTIONS, DEMO_MEAL_DAYS, DEMO_PATIENTS, DEMO_PLANS, DEMO_PROGRESS, DEMO_PRODUCTS, DEMO_QUESTIONNAIRES, DEMO_SKIN_CHECKS, DEMO_CYCLE_LOGS, DEMO_CYCLE_PROFILES,
 } from '../data/demo';
 import { todayStr } from '../lib/calc';
 
@@ -26,6 +26,9 @@ const BUILTINS: { [C in CollectionName]: CollectionMap[C][] } = {
   audit_logs: [],
   body_logs: DEMO_BODY_LOGS,
   skin_checks: DEMO_SKIN_CHECKS,
+  patient_links: [],
+  cycle_logs: DEMO_CYCLE_LOGS,
+  cycle_profiles: DEMO_CYCLE_PROFILES,
 };
 
 const BUILTIN_IDS: Record<CollectionName, Set<string>> = Object.fromEntries(
@@ -64,6 +67,9 @@ export interface StoreValue {
   auditDays: AuditDay[];
   bodyLogs: BodyLog[]; // 新しい日付順
   skinChecks: SkinCheck[]; // 新しい日付順
+  cycleLogs: CycleLog[]; // 古い日付順
+  cycleProfiles: CycleProfile[];
+  patientLinks: PatientLink[];
   foodMap: Record<string, Food>;
   patientMap: Record<string, Patient>;
   save<C extends CollectionName>(c: C, entity: CollectionMap[C], logAction?: string): Promise<void>;
@@ -195,6 +201,9 @@ export function StoreProvider({ children, backend }: { children: React.ReactNode
   const guidanceDocs = useMemo(() => linked(merge(BUILTINS.guidance_docs, stored.guidance_docs)).sort((a, b) => b.date.localeCompare(a.date)), [stored.guidance_docs, linked]);
   const bodyLogs = useMemo(() => linked(merge(BUILTINS.body_logs, stored.body_logs)).sort((a, b) => b.date.localeCompare(a.date)), [stored.body_logs, linked]);
   const skinChecks = useMemo(() => linked(merge(BUILTINS.skin_checks, stored.skin_checks)).sort((a, b) => b.date.localeCompare(a.date)), [stored.skin_checks, linked]);
+  const cycleLogs = useMemo(() => linked(merge(BUILTINS.cycle_logs, stored.cycle_logs)).sort((a, b) => a.date.localeCompare(b.date)), [stored.cycle_logs, linked]);
+  const cycleProfiles = useMemo(() => linked(merge(BUILTINS.cycle_profiles, stored.cycle_profiles)), [stored.cycle_profiles, linked]);
+  const patientLinks = useMemo(() => linked(merge(BUILTINS.patient_links, stored.patient_links)).sort((a, b) => b.created_at.localeCompare(a.created_at)), [stored.patient_links, linked]);
   const foods = useMemo(() => merge(BUILTINS.foods, stored.foods), [stored.foods]);
   const materials = useMemo(() => merge(BUILTINS.materials, stored.materials), [stored.materials]);
   const products = useMemo(() => demoFilter(merge(BUILTINS.products, stored.products)), [stored.products, demoFilter]);
@@ -207,7 +216,7 @@ export function StoreProvider({ children, backend }: { children: React.ReactNode
       const p = patientMap[id];
       const related: [CollectionName, { id: string; patient_id: string }[]][] = [
         ['questionnaires', questionnaires], ['plans', plans], ['meal_days', mealDays], ['distributions', distributions], ['progress', progress], ['guidance_docs', guidanceDocs],
-        ['body_logs', bodyLogs], ['skin_checks', skinChecks],
+        ['body_logs', bodyLogs], ['skin_checks', skinChecks], ['patient_links', patientLinks], ['cycle_logs', cycleLogs], ['cycle_profiles', cycleProfiles],
       ];
       for (const [c, xs] of related) {
         for (const x of xs.filter((r) => r.patient_id === id)) await remove(c, x.id);
@@ -215,7 +224,7 @@ export function StoreProvider({ children, backend }: { children: React.ReactNode
       await remove('patients', id);
       log('患者情報を削除', p ? `${p.patient_no} ${p.name}` : id);
     },
-    [patientMap, questionnaires, plans, mealDays, distributions, progress, guidanceDocs, bodyLogs, skinChecks, remove, log],
+    [patientMap, questionnaires, plans, mealDays, distributions, progress, guidanceDocs, bodyLogs, skinChecks, patientLinks, cycleLogs, cycleProfiles, remove, log],
   );
 
   const exportAll = useCallback(() => storedRef.current, []);
@@ -239,7 +248,7 @@ export function StoreProvider({ children, backend }: { children: React.ReactNode
 
   const value: StoreValue = {
     status, staff, setStaff, settings, patients, questionnaires, plans, mealDays, foods, materials, distributions, guidanceDocs, progress, products,
-    auditDays, bodyLogs, skinChecks, foodMap, patientMap, save, remove, removePatient, log,
+    auditDays, bodyLogs, skinChecks, cycleLogs, cycleProfiles, patientLinks, foodMap, patientMap, save, remove, removePatient, log,
     isBuiltin: (c, id) => BUILTIN_IDS[c].has(id),
     exportAll, importAll,
   };

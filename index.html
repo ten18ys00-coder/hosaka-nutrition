@@ -9,9 +9,18 @@
 <meta name="robots" content="noindex, nofollow" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-title" content="HOSAKA栄養" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<link rel="manifest" href="./manifest.webmanifest" />
+<script>
+  // 患者さん用の記録リンク（#me=…）で開いたときは、院内アプリのマニフェストを読み込まない
+  // （ホーム画面に追加したとき、リンク付きのURLのまま保存されるようにするため）
+  (function () {
+    var me = /^#me=/.test(location.hash);
+    var h = document.head;
+    if (!me) { var l = document.createElement('link'); l.rel = 'manifest'; l.href = './manifest.webmanifest'; h.appendChild(l); }
+    var t = document.createElement('meta'); t.name = 'apple-mobile-web-app-title'; t.content = me ? '周期ノート' : 'HOSAKA栄養'; h.appendChild(t);
+    if (me) document.title = '周期ノート｜ほさか整骨院';
+  })();
+</script>
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />

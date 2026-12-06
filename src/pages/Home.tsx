@@ -5,6 +5,7 @@ import { PAGES, useNav } from '../components/nav';
 import { Badge, Button, Card, DemoBadge, Pill, Stat, TextInput } from '../components/ui';
 import { addDays, conditionAlerts } from '../data/condition';
 import { analyzeWeight, weightSeries } from '../lib/weight';
+import { cycleMessages, cycleStatus } from '../lib/cycle';
 import { todayStr, type Tone } from '../lib/calc';
 import { MONTHLY_THEMES, RECIPES } from '../data/seasonal';
 import { calcAge, fmt } from '../lib/calc';
@@ -12,7 +13,7 @@ import { recipeTotals } from '../components/MaterialBody';
 import { PURPOSE_MAP } from '../data/purposes';
 
 export default function HomePage() {
-  const { patients, progress, questionnaires, guidanceDocs, materials, foodMap, patientMap, settings, bodyLogs } = useStore();
+  const { patients, progress, questionnaires, guidanceDocs, materials, foodMap, patientMap, settings, bodyLogs, cycleLogs, cycleProfiles } = useStore();
   const { go } = useNav();
   const [q, setQ] = useState('');
   const now = new Date();
@@ -34,15 +35,22 @@ export default function HomePage() {
   // 確認が必要な患者（便・尿の色の受診目安、体重の急な変化）
   const checks = useMemo(() => {
     const since = addDays(todayStr(), -30);
-    const rows: { patientId: string; tone: Tone; text: string; sub?: string }[] = [];
+    const rows: { patientId: string; tone: Tone; text: string; sub?: string; page?: 'condition' | 'women' }[] = [];
     for (const p of patients) {
       const logs = bodyLogs.filter((l) => l.patient_id === p.id && l.date >= since);
       conditionAlerts(logs).slice(0, 2).forEach((a) => rows.push({ patientId: p.id, tone: a.tone, text: `${a.date.slice(5).replace('-', '/')} ${a.title}` }));
       const w = analyzeWeight(p, weightSeries(p, progress, bodyLogs));
       if (w.latest && w.latest.date >= addDays(todayStr(), -60)) w.messages.filter((m) => m.tone === 'warn' || m.tone === 'alert').slice(0, 1).forEach((m) => rows.push({ patientId: p.id, tone: m.tone, text: m.text, sub: 'weight' }));
+      const cl = cycleLogs.filter((l) => l.patient_id === p.id);
+      if (p.sex === 'female' && cl.length && cl[cl.length - 1].date >= addDays(todayStr(), -60)) {
+        const prof = cycleProfiles.find((x) => x.patient_id === p.id) ?? null;
+        const st = cycleStatus(cl, prof, todayStr());
+        cycleMessages(st, cl, prof, todayStr(), calcAge(p.birth_date)).filter((m) => m.tone === 'warn' || m.tone === 'alert').slice(0, 1)
+          .forEach((m) => rows.push({ patientId: p.id, tone: m.tone, text: `${m.title}：${m.text}`, sub: 'support', page: 'women' }));
+      }
     }
     return rows.sort((a, b) => (a.tone === 'alert' ? 0 : 1) - (b.tone === 'alert' ? 0 : 1)).slice(0, 8);
-  }, [patients, bodyLogs, progress]);
+  }, [patients, bodyLogs, progress, cycleLogs, cycleProfiles]);
 
   const hits = q.trim() ? patients.filter((p) => [p.name, p.name_kana, p.patient_no].some((x) => x.toLowerCase().includes(q.trim().toLowerCase()))).slice(0, 6) : [];
 
@@ -85,13 +93,13 @@ export default function HomePage() {
       </div>
 
       {checks.length > 0 && (
-        <Card title="確認が必要な患者" subtitle="体調記録（直近30日）の便・尿の色と、体重の変化から" icon={<AlertTriangle size={18} />}>
+        <Card title="確認が必要な患者" subtitle="体調記録（直近30日）の便・尿の色、体重の変化、生理周期の記録から" icon={<AlertTriangle size={18} />}>
           <ul className="divide-y divide-line">
             {checks.map((c, i) => {
               const p = patientMap[c.patientId];
               return (
                 <li key={i}>
-                  <button type="button" onClick={() => go('condition', { patientId: c.patientId, sub: c.sub })} className="flex w-full flex-wrap items-start gap-x-3 gap-y-1 py-2.5 text-left hover:bg-brand-50/50">
+                  <button type="button" onClick={() => go(c.page ?? 'condition', { patientId: c.patientId, sub: c.sub })} className="flex w-full flex-wrap items-start gap-x-3 gap-y-1 py-2.5 text-left hover:bg-brand-50/50">
                     <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap"><Badge tone={c.tone}>{c.tone === 'alert' ? '受診の目安' : '要確認'}</Badge><span className="font-medium text-ink">{p?.name}</span>{p?.is_demo && <DemoBadge />}</span>
                     <span className="min-w-0 flex-1 text-sm text-ink">{c.text}</span>
                   </button>

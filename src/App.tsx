@@ -15,6 +15,9 @@ import GuidancePage from './pages/Guidance';
 import ProgressPage from './pages/Progress';
 import ConditionPage from './pages/Condition';
 import SkinPage from './pages/Skin';
+import WomenPage from './pages/Women';
+import { MeApp } from './pages/MeApp';
+import { readMeToken, remoteMeApi } from './store/me';
 import DictionaryPage from './pages/Dictionary';
 import FoodsPage from './pages/Foods';
 import LibraryPage from './pages/Library';
@@ -23,7 +26,7 @@ import ConfigPage from './pages/Config';
 
 const PAGE_COMPONENTS: Record<PageKey, React.ComponentType> = {
   home: HomePage, patients: PatientsPage, questionnaire: QuestionnairePage, calc: CalcPage, meals: MealsPage, guidance: GuidancePage,
-  progress: ProgressPage, condition: ConditionPage, skin: SkinPage, dictionary: DictionaryPage, foods: FoodsPage, library: LibraryPage, products: ProductsPage, config: ConfigPage,
+  progress: ProgressPage, condition: ConditionPage, skin: SkinPage, women: WomenPage, dictionary: DictionaryPage, foods: FoodsPage, library: LibraryPage, products: ProductsPage, config: ConfigPage,
 };
 
 function Logo() {
@@ -170,7 +173,14 @@ function Providers() {
   );
 }
 
+function PatientApp({ token }: { token: string }) {
+  const api = React.useMemo(() => remoteMeApi(token), [token]);
+  return <MeApp api={api} />;
+}
+
 export default function App() {
+  const [meToken] = React.useState(() => (IS_WEB ? readMeToken() : null));
+  if (meToken) return <PatientApp token={meToken} />;
   if (IS_WEB) {
     return (
       <AuthGate>

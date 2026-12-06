@@ -7,7 +7,7 @@ import type { CollectionName } from '../types';
 
 export const COLLECTIONS: CollectionName[] = [
   'patients', 'questionnaires', 'plans', 'meal_days', 'foods', 'materials', 'distributions', 'guidance_docs', 'progress', 'products', 'settings', 'audit_logs',
-  'body_logs', 'skin_checks',
+  'body_logs', 'skin_checks', 'patient_links', 'cycle_logs', 'cycle_profiles',
 ];
 
 export type Docs = Record<string, Record<string, unknown>>;

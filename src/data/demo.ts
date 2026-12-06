@@ -1,6 +1,6 @@
 // 架空の初期データ（試作用）。実在の人物・患者とは関係ありません。
 import type {
-  BodyLog, ClinicSettings, Distribution, MealDay, MealItem, MealType, NutritionPlan, Patient, Product, ProgressRecord, QuestionnaireRecord, SkinCheck, StoolColor, UrineColor,
+  BodyLog, CycleLog, CycleProfile, ClinicSettings, Distribution, MealDay, MealItem, MealType, NutritionPlan, Patient, Product, ProgressRecord, QuestionnaireRecord, SkinCheck, StoolColor, UrineColor,
 } from '../types';
 
 const T = '2026-11-25T00:00:00.000Z';
@@ -33,6 +33,14 @@ export const DEMO_PATIENTS: Patient[] = [
     visit_status: '経過観察', purposes: ['frailty', 'muscle', 'bone'], purpose_note: '立ち上がりがつらくなってきた。転ばない体づくり。', menstruation: 'unknown',
     staff_memo: '妻と二人暮らし。調理は妻。半年で体重が約2kg減少（内科受診を勧め済み）。', is_student: false, student: { ...emptyStudent }, guidance_active: true,
     weight_goal: 'gain', target_weight_kg: 54.0, target_date: '2027-05-31',
+  },
+  {
+    ...base, id: 'pt-demo-4', patient_no: 'P-0004', name: '高橋 美咲（架空）', name_kana: 'たかはし みさき', birth_date: '1993-05-18', sex: 'female',
+    height_cm: 160.0, weight_kg: 50.5, body_fat_pct: 26.0, skeletal_muscle_kg: 19.0, occupation: '保育士', activity_level: 'moderate',
+    exercise_habit: 'ほとんどしない（仕事で立ち仕事）', sleep_hours: 6.0, medical_history: '肩こり・腰痛で通院中', medications: 'なし', allergies: 'なし',
+    visit_status: '通院中', purposes: ['beauty', 'sleep'], purpose_note: '妊活中。冷えと肩こりが気になる。体づくりから整えたい。', menstruation: 'yes',
+    staff_memo: '妊活を始めて9か月。婦人科には未受診。基礎体温は本人のスマホで記録中。', is_student: false, student: { ...emptyStudent }, guidance_active: true,
+    weight_goal: 'maintain', target_weight_kg: null, target_date: null,
   },
 ];
 
@@ -183,4 +191,44 @@ export const DEMO_SKIN_CHECKS: SkinCheck[] = [
   { ...base, id: 'sk-demo-1b', patient_id: 'pt-demo-1', date: '2026-12-05', staff: '保坂', notes: '水分を意識して飲むようになった。',
     scores: { dry: 2, rough: 1, sag: 2, wrinkle: 1, dull: 1, spot: 1, acne: 0, mouth: 0, hair: 2, nail: 1 },
     device: { moisture: 39, oil: 12, elasticity: null, site: '頬', name: '（院内の肌測定器）' } },
+];
+
+// 周期の記録（架空）：高橋 美咲さん。2026-09-02から4周期目の途中まで
+function cycleDemo(): CycleLog[] {
+  const pid = 'pt-demo-4';
+  const starts = ['2026-09-02', '2026-10-02', '2026-10-31', '2026-12-01'];
+  const lens = [30, 29, 31, 0];
+  const out: CycleLog[] = [];
+  const add = (d: string, n: number) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const noise = (i: number) => Math.round(Math.sin(i * 12.9898) * 43758.5453 % 1 * 100) / 100;
+  let k = 0;
+  starts.forEach((st, ci) => {
+    const len = lens[ci] || 6; // 最後の周期は 12/06 の前日まで
+    const ovuDay = lens[ci] ? lens[ci] - 14 : 99;
+    for (let day = 1; day <= len; day++) {
+      const date = add(st, day - 1);
+      if (date > '2026-12-05') break;
+      k++;
+      const skip = (k % 9 === 4) || (ci === 1 && day > 25 && day < 28);
+      const high = day > ovuDay;
+      const bbt = skip ? null : Math.round(((high ? 36.72 : 36.32) + noise(k) * 0.09) * 100) / 100;
+      const flow = day === 1 ? 'medium' : day === 2 ? 'heavy' : day === 3 ? 'medium' : day <= 5 ? 'light' : '';
+      out.push({
+        ...base, id: `${pid}_${date}`, patient_id: pid, date, source: 'patient',
+        flow: flow as CycleLog['flow'], pain: day === 1 ? 2 : day === 2 ? 1 : null, bbt,
+        symptoms: day <= 2 ? ['下腹部痛', '腰痛', '冷え'] : day >= len - 3 && lens[ci] ? ['胸の張り', 'イライラ'] : [],
+        mucus: Math.abs(day - ovuDay) <= 1 ? 'eggwhite' : day > 6 && day < ovuDay - 1 ? 'creamy' : '',
+        lh: ci === 2 && day === ovuDay - 1 ? 'pos' : ci === 2 && day === ovuDay - 3 ? 'neg' : '',
+        mood: day >= len - 2 && lens[ci] ? 'イライラ' : '', sleep_h: [6, 6, 7, 5, 6, 7, 6][k % 7], cold: day <= 3 ? 2 : 1, stress: k % 5 === 0 ? 2 : 1,
+        supplement: k % 6 === 0 ? 'no' : 'yes', pregnancy_test: lens[ci] && day === len ? 'neg' : '', memo: ci === 2 && day === 1 ? '生理痛で鎮痛薬を1回' : '',
+      });
+    }
+  });
+  return out;
+}
+export const DEMO_CYCLE_LOGS: CycleLog[] = cycleDemo();
+export const DEMO_CYCLE_PROFILES: CycleProfile[] = [
+  { ...base, id: 'pt-demo-4', patient_id: 'pt-demo-4', goal: 'conceive', cycle_len_hint: 30, trying_since: '2026-03',
+    checks: { folate: true, meals3: true, protein: false, iron: false, smoke: true, alcohol: true, sleep: false, warm: false, rubella: true },
+    partner: { smoke: false, alcohol: true, sleep: true, food: false } },
 ];

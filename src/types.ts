@@ -256,6 +256,53 @@ export interface SkinCheck extends BaseEntity {
   staff: string;
 }
 
+// ---- 女性の健康（生理周期・妊活サポート） ----
+export type Flow = 'spotting' | 'light' | 'medium' | 'heavy';
+export type Mucus = 'none' | 'sticky' | 'creamy' | 'eggwhite';
+
+/** 1日分の周期記録（患者さん本人のスマホ、または院で入力） */
+export interface CycleLog extends BaseEntity {
+  patient_id: string;
+  date: string;
+  flow?: Flow | '';
+  pain?: number | null; // 生理痛 0なし〜3薬が効かない
+  bbt?: number | null; // 基礎体温（℃）
+  symptoms?: string[];
+  mucus?: Mucus | '';
+  lh?: 'neg' | 'pos' | '';
+  mood?: string;
+  sleep_h?: number | null;
+  cold?: number | null; // 冷え 0〜3
+  stress?: number | null; // ストレス 0〜3
+  supplement?: 'yes' | 'no' | ''; // 葉酸サプリ
+  pregnancy_test?: 'neg' | 'pos' | '';
+  memo?: string;
+  source?: 'patient' | 'staff';
+}
+
+export interface PartnerChecks { [key: string]: boolean }
+
+/** 周期の設定・妊活チェック（患者さん本人も編集できる） */
+export interface CycleProfile extends BaseEntity {
+  patient_id: string;
+  goal?: 'track' | 'conceive';
+  cycle_len_hint?: number | null;
+  period_len_hint?: number | null;
+  trying_since?: string | null; // 妊活を始めた月（YYYY-MM）
+  checks?: Record<string, boolean>;
+  partner?: PartnerChecks;
+}
+
+/** 患者さん用の記録リンク（idはトークンのSHA-256。トークン自体は保存しない） */
+export interface PatientLink extends BaseEntity {
+  patient_id: string;
+  label: string;
+  kind: 'cycle';
+  revoked: boolean;
+  hint: string; // トークンの末尾4文字（見分け用）
+  birth_date?: string; // 年齢の目安の計算用（妊活の受診目安）
+}
+
 export interface Product extends BaseEntity {
   name: string;
   maker: string;
@@ -299,7 +346,10 @@ export type CollectionName =
   | 'settings'
   | 'audit_logs'
   | 'body_logs'
-  | 'skin_checks';
+  | 'skin_checks'
+  | 'patient_links'
+  | 'cycle_logs'
+  | 'cycle_profiles';
 
 export interface CollectionMap {
   patients: Patient;
@@ -316,4 +366,7 @@ export interface CollectionMap {
   audit_logs: AuditDay;
   body_logs: BodyLog;
   skin_checks: SkinCheck;
+  patient_links: PatientLink;
+  cycle_logs: CycleLog;
+  cycle_profiles: CycleProfile;
 }

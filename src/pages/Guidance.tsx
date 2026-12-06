@@ -7,6 +7,7 @@ import { Badge, Button, Card, Chips, EmptyState, Field, Notice, NumberInput, Pag
 import { PrintPreview } from '../components/PrintPreview';
 import { WATER_TARGET_ML, addDays, summarizeWeek } from '../data/condition';
 import { analyzeSkin } from '../data/skin';
+import { PRECONCEPTION_FOOD_TIPS } from '../data/cycle';
 import { analyzeWeight, weightSeries } from '../lib/weight';
 import { PURPOSES, PURPOSE_MAP } from '../data/purposes';
 import { DRI_DIGITS, NUTRIENT_MAP } from '../data/nutrients';
@@ -58,7 +59,7 @@ function PurposeGuide({ keys }: { keys: PurposeKey[] }) {
 
 /** 患者データから指導書の下書きを決定論的に作成（AIは使用しない） */
 function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null, ctx: ReturnType<typeof useGuidanceContext>, staff: string): GuidanceDoc {
-  const { avg, nDays, latestQ, foodMap, planId, week, weight, skin } = ctx;
+  const { avg, nDays, latestQ, foodMap, planId, week, weight, skin, cycle } = ctx;
   const low: NutrientKey[] = [];
   const good: NutrientKey[] = [];
   if (avg && plan) {
@@ -106,6 +107,8 @@ function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null,
   if (!priorities.length && purposes.length) priorities.push(...PURPOSE_MAP[purposes[0]].focus.slice(0, 2));
   extra.filter((x) => !priorities.includes(x)).slice(0, Math.max(1, 4 - priorities.length)).forEach((x) => priorities.push(x));
   if (goal === 'lose' && weight.target) priorities.push('減量は1か月に1〜2kgまで。食事を抜かず、たんぱく質はしっかりとる');
+  const conceive = cycle?.goal === 'conceive';
+  if (conceive && !cycle?.checks?.folate) priorities.push('葉酸サプリ（400µg/日）を毎日。食事の葉酸（緑の野菜・納豆など）もあわせて');
 
   // おすすめ食品：重点栄養素を1食で多く含むもの（目的の推奨食品を優先）
   const pool = [...new Set(purposes.flatMap((k) => PURPOSE_MAP[k].foods))].map((id) => foodMap[id]).filter(Boolean);
@@ -121,6 +124,7 @@ function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null,
     ...purposes.flatMap((k) => PURPOSE_MAP[k].patientTips.slice(0, 2)),
     ...recipeIdx.map((r) => `おすすめ：${r.title}（${r.point}）`),
     ...skinTop.flatMap((i) => i.tips.slice(0, 1)),
+    ...(conceive ? PRECONCEPTION_FOOD_TIPS.slice(1, 3) : []),
   ];
   const nextGoals = priorities.slice(0, 2).map((x) => `${x}（次回までに、できた日をメモしてみましょう）`);
 
@@ -138,14 +142,15 @@ function buildDraft(p: Patient, purposes: PurposeKey[], plan: PlanResult | null,
 }
 
 function useGuidanceContext(p: Patient) {
-  const { mealDays, foodMap, questionnaires, plans, bodyLogs, skinChecks, progress } = useStore();
+  const { mealDays, foodMap, questionnaires, plans, bodyLogs, skinChecks, progress, cycleProfiles } = useStore();
   const days = mealDays.filter((d) => d.patient_id === p.id).slice(0, 7);
   const avg = days.length ? averageTotals(days.map((d) => dayTotals(d, foodMap))) : null;
   const logs = bodyLogs.filter((l) => l.patient_id === p.id);
   const week = logs.length && logs[0].date >= addDays(todayStr(), -14) ? summarizeWeek(logs, logs[0].date) : null;
   const weight = analyzeWeight(p, weightSeries(p, progress, bodyLogs));
   const skin = skinChecks.find((c) => c.patient_id === p.id && c.date >= addDays(todayStr(), -90)) ?? null;
-  return { avg, nDays: days.length, latestQ: questionnaires.find((q) => q.patient_id === p.id) ?? null, foodMap, planId: plans.find((x) => x.patient_id === p.id)?.id ?? null, week, weight, skin };
+  const cycle = cycleProfiles.find((x) => x.patient_id === p.id) ?? null;
+  return { avg, nDays: days.length, latestQ: questionnaires.find((q) => q.patient_id === p.id) ?? null, foodMap, planId: plans.find((x) => x.patient_id === p.id)?.id ?? null, week, weight, skin, cycle };
 }
 
 function Lines({ text }: { text: string }) {
