@@ -8,7 +8,7 @@ import { IS_DEMO } from '../config';
 
 export const COLLECTIONS: CollectionName[] = [
   'patients', 'questionnaires', 'plans', 'meal_days', 'foods', 'materials', 'distributions', 'guidance_docs', 'progress', 'products', 'settings', 'audit_logs',
-  'body_logs', 'skin_checks', 'patient_links', 'cycle_logs', 'cycle_profiles', 'tongue_checks', 'tongue_content', 'tongue_learn',
+  'body_logs', 'skin_checks', 'patient_links', 'cycle_logs', 'cycle_profiles', 'tongue_checks', 'tongue_content', 'tongue_learn', 'papers', 'paper_topics', 'paper_meta',
 ];
 
 export type Docs = Record<string, Record<string, unknown>>;

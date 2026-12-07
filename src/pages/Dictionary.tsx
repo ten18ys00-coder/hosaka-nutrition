@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, Copy, Search } from 'lucide-react';
 import type { NutrientKey } from '../types';
 import { useStore } from '../store/store';
+import { RelatedPapers } from './Research';
 import { useNav } from '../components/nav';
 import { Button, Card, PageHeader, Pill, TextInput, useToast, cx } from '../components/ui';
 import { DICTIONARY, DICT_MAP, type DictEntry } from '../data/dictionary';
@@ -129,6 +130,7 @@ function EntryView({ e, onSelect }: { e: DictEntry; onSelect: (k: NutrientKey) =
       </Section>
       <Section title="スタッフ向けの専門的な解説"><div className="rounded-xl border border-sage-200 bg-brand-50 p-4">{e.staff}</div></Section>
       <Section title="参考文献・出典"><ul className="list-disc space-y-1 pl-5 text-sm text-muted">{e.refs.map((r) => <li key={r}>{r}</li>)}<li>{DRI_SOURCE}</li></ul></Section>
+      <div className="mt-5"><RelatedPapers nutrient={e.key} title={`${n.name}に関係する最新の研究`} /></div>
     </Card>
   );
 }

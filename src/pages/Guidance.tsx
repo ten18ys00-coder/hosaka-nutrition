@@ -17,6 +17,7 @@ import { evaluateIntake, fmt, round, todayStr } from '../lib/calc';
 import { averageTotals, dayTotals, nutrientsOf } from '../lib/meal';
 import { computePlan, latestPlan, type PlanResult } from '../lib/plan';
 import { PatientSummary } from './Patients';
+import { RelatedPapers } from './Research';
 
 const KEY_TARGETS: NutrientKey[] = ['energy', 'protein', 'fat', 'carb', 'ca', 'fe', 'vitD', 'vitC', 'fiber', 'salt'];
 
@@ -323,6 +324,7 @@ function GuidanceBody({ p }: { p: Patient }) {
         <>
           <Card title="指導目的（複数選択）"><Chips multi size="sm" options={PURPOSES.map((x) => x.label)} value={purposes.map((k) => PURPOSE_MAP[k].label)} onChange={(v) => setPurposes((v as string[]).map((l) => PURPOSES.find((x) => x.label === l)!.key))} /></Card>
           <PurposeGuide keys={purposes} />
+          <RelatedPapers purposes={purposes} limit={4} title="目的に関係する最新の研究（院内の参考）" />
         </>
       )}
       {tab === 'ai' && (

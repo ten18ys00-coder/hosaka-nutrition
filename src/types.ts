@@ -375,6 +375,54 @@ export interface TongueLearn extends BaseEntity {
   applied_text?: string; // 採用したときの文（書き換えた場合はその文）
 }
 
+// ---- 研究ノート（論文の自動収集） ----
+export interface Paper extends BaseEntity {
+  source: 'PubMed';
+  pmid: string;
+  pmcid?: string | null;
+  doi?: string | null;
+  title: string;
+  journal: string;
+  pub_date: string;
+  year?: number | null;
+  authors?: string;
+  abstract?: string;
+  pub_types?: string[];
+  study_type: string;
+  rank?: number;
+  open_access?: boolean;
+  url: string;
+  topics: string[];
+  status: 'new' | 'titled' | 'summarized';
+  title_ja?: string;
+  summary_ja?: string[];
+  clinical_ja?: string;
+  caution_ja?: string;
+  featured?: boolean;
+  summarized_at?: string;
+  // 院内での扱い
+  read?: boolean;
+  starred?: boolean;
+  hidden?: boolean;
+  note?: string;
+}
+
+export interface PaperTopic extends BaseEntity {
+  label: string;
+  query: string;
+  enabled?: boolean;
+  evidence?: 'high' | 'all';
+  nutrients?: NutrientKey[];
+  purposes?: PurposeKey[];
+}
+
+export interface PaperMeta extends BaseEntity {
+  last_run?: string;
+  by?: string;
+  added?: number;
+  topics?: { topic: string; found: number; added: number; error?: string }[];
+}
+
 export interface Product extends BaseEntity {
   name: string;
   maker: string;
@@ -424,7 +472,10 @@ export type CollectionName =
   | 'cycle_profiles'
   | 'tongue_checks'
   | 'tongue_content'
-  | 'tongue_learn';
+  | 'tongue_learn'
+  | 'papers'
+  | 'paper_topics'
+  | 'paper_meta';
 
 export interface CollectionMap {
   patients: Patient;
@@ -447,4 +498,7 @@ export interface CollectionMap {
   tongue_checks: TongueCheck;
   tongue_content: TongueContent;
   tongue_learn: TongueLearn;
+  papers: Paper;
+  paper_topics: PaperTopic;
+  paper_meta: PaperMeta;
 }

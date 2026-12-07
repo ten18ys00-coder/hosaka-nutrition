@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  Paper, PaperTopic, PaperMeta,
   AuditDay, BodyLog, SkinCheck, TongueCheck, TongueContent, TongueLearn, CycleLog, CycleProfile, PatientLink, ClinicSettings, CollectionMap, CollectionName, Distribution, Food, GuidanceDoc, MaterialDoc, MealDay, NutritionPlan, Patient,
   Product, ProgressRecord, QuestionnaireRecord,
 } from '../types';
@@ -11,6 +12,7 @@ import {
   DEMO_TONGUE_CHECKS,
 } from '../data/demo';
 import { todayStr } from '../lib/calc';
+import { DEFAULT_TOPICS } from '../data/papers';
 import { deletePatientPhotos } from '../lib/photos';
 import { IS_DEMO } from '../config';
 
@@ -35,6 +37,9 @@ const BUILTINS: { [C in CollectionName]: CollectionMap[C][] } = {
   tongue_checks: DEMO_TONGUE_CHECKS,
   tongue_content: [],
   tongue_learn: [],
+  papers: [],
+  paper_topics: DEFAULT_TOPICS.map((t) => ({ ...t, id: t.id, created_at: '', updated_at: '', enabled: true, evidence: 'high' as const })),
+  paper_meta: [],
 };
 
 const BUILTIN_IDS: Record<CollectionName, Set<string>> = Object.fromEntries(
@@ -76,6 +81,9 @@ export interface StoreValue {
   tongueChecks: TongueCheck[]; // 新しい日付順
   tongueContent: TongueContent | null;
   tongueLearn: TongueLearn[]; // 新しい順
+  papers: Paper[]; // 新しい順
+  paperTopics: PaperTopic[];
+  paperMeta: PaperMeta | null;
   cycleLogs: CycleLog[]; // 古い日付順
   cycleProfiles: CycleProfile[];
   patientLinks: PatientLink[];
@@ -211,6 +219,9 @@ export function StoreProvider({ children, backend }: { children: React.ReactNode
   const bodyLogs = useMemo(() => linked(merge(BUILTINS.body_logs, stored.body_logs)).sort((a, b) => b.date.localeCompare(a.date)), [stored.body_logs, linked]);
   const skinChecks = useMemo(() => linked(merge(BUILTINS.skin_checks, stored.skin_checks)).sort((a, b) => b.date.localeCompare(a.date)), [stored.skin_checks, linked]);
   const tongueChecks = useMemo(() => linked(merge(BUILTINS.tongue_checks, stored.tongue_checks)).sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at)), [stored.tongue_checks, linked]);
+  const papers = useMemo(() => merge(BUILTINS.papers, stored.papers).sort((a, b) => (b.pub_date || '').localeCompare(a.pub_date || '') || b.id.localeCompare(a.id)), [stored.papers]);
+  const paperTopics = useMemo(() => merge(BUILTINS.paper_topics, stored.paper_topics), [stored.paper_topics]);
+  const paperMeta = useMemo(() => (stored.paper_meta.status as unknown as PaperMeta | undefined) ?? null, [stored.paper_meta]);
   const tongueContent = useMemo(() => (stored.tongue_content.main as unknown as TongueContent | undefined) ?? null, [stored.tongue_content]);
   const tongueLearn = useMemo(() => merge(BUILTINS.tongue_learn, stored.tongue_learn).sort((a, b) => (b.found_at || '').localeCompare(a.found_at || '') || b.id.localeCompare(a.id)), [stored.tongue_learn]);
   const cycleLogs = useMemo(() => linked(merge(BUILTINS.cycle_logs, stored.cycle_logs)).sort((a, b) => a.date.localeCompare(b.date)), [stored.cycle_logs, linked]);
@@ -261,7 +272,7 @@ export function StoreProvider({ children, backend }: { children: React.ReactNode
 
   const value: StoreValue = {
     status, staff, setStaff, settings, patients, questionnaires, plans, mealDays, foods, materials, distributions, guidanceDocs, progress, products,
-    auditDays, bodyLogs, skinChecks, tongueChecks, tongueContent, tongueLearn, cycleLogs, cycleProfiles, patientLinks, foodMap, patientMap, save, remove, removePatient, log,
+    auditDays, bodyLogs, skinChecks, tongueChecks, tongueContent, tongueLearn, papers, paperTopics, paperMeta, cycleLogs, cycleProfiles, patientLinks, foodMap, patientMap, save, remove, removePatient, log,
     isBuiltin: (c, id) => BUILTIN_IDS[c].has(id),
     exportAll, importAll,
   };

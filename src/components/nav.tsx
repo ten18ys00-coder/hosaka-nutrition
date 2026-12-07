@@ -1,13 +1,13 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
 import {
-  Activity, BookOpen, Flower2, Calculator, ScanFace, ClipboardList, Database, FileText, FolderOpen, Home, Package, Settings, Sparkles, TrendingUp, Users, UtensilsCrossed, type LucideIcon,
+  Activity, BookMarked, BookOpen, Flower2, Calculator, ScanFace, ClipboardList, Database, FileText, FolderOpen, Home, Package, Settings, Sparkles, TrendingUp, Users, UtensilsCrossed, type LucideIcon,
 } from 'lucide-react';
 import { useStore } from '../store/store';
 import { lsGetJSON, lsSetJSON } from '../store/backend';
 import { calcAge } from '../lib/calc';
 import { Select, cx } from './ui';
 
-export type PageKey = 'home' | 'patients' | 'questionnaire' | 'calc' | 'meals' | 'guidance' | 'progress' | 'condition' | 'skin' | 'tongue' | 'women' | 'dictionary' | 'foods' | 'library' | 'products' | 'config';
+export type PageKey = 'home' | 'patients' | 'questionnaire' | 'calc' | 'meals' | 'guidance' | 'progress' | 'condition' | 'skin' | 'tongue' | 'women' | 'research' | 'dictionary' | 'foods' | 'library' | 'products' | 'config';
 
 export const PAGES: { key: PageKey; label: string; icon: LucideIcon; group: string }[] = [
   { key: 'home', label: 'ホーム', icon: Home, group: '' },
@@ -21,6 +21,7 @@ export const PAGES: { key: PageKey; label: string; icon: LucideIcon; group: stri
   { key: 'skin', label: '肌分析', icon: Sparkles, group: '患者' },
   { key: 'tongue', label: '舌チェック', icon: ScanFace, group: '患者' },
   { key: 'women', label: '女性の健康', icon: Flower2, group: '患者' },
+  { key: 'research', label: '研究ノート', icon: BookMarked, group: '知識・資料' },
   { key: 'dictionary', label: '栄養素辞典', icon: BookOpen, group: '知識・資料' },
   { key: 'foods', label: '食品データベース', icon: Database, group: '知識・資料' },
   { key: 'library', label: '資料ライブラリ', icon: FolderOpen, group: '知識・資料' },

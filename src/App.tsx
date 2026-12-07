@@ -17,6 +17,7 @@ import ConditionPage from './pages/Condition';
 import SkinPage from './pages/Skin';
 import TonguePage from './pages/Tongue';
 import WomenPage from './pages/Women';
+import ResearchPage from './pages/Research';
 import { MeApp } from './pages/MeApp';
 import { readMeToken, remoteMeApi } from './store/me';
 import DictionaryPage from './pages/Dictionary';
@@ -27,7 +28,7 @@ import ConfigPage from './pages/Config';
 
 const PAGE_COMPONENTS: Record<PageKey, React.ComponentType> = {
   home: HomePage, patients: PatientsPage, questionnaire: QuestionnairePage, calc: CalcPage, meals: MealsPage, guidance: GuidancePage,
-  progress: ProgressPage, condition: ConditionPage, skin: SkinPage, tongue: TonguePage, women: WomenPage, dictionary: DictionaryPage, foods: FoodsPage, library: LibraryPage, products: ProductsPage, config: ConfigPage,
+  progress: ProgressPage, condition: ConditionPage, skin: SkinPage, tongue: TonguePage, women: WomenPage, research: ResearchPage, dictionary: DictionaryPage, foods: FoodsPage, library: LibraryPage, products: ProductsPage, config: ConfigPage,
 };
 
 function Logo() {
