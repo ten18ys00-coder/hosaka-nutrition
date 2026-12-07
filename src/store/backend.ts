@@ -4,6 +4,7 @@
 // 将来 Supabase に移行する場合は、同じインターフェースで SupabaseBackend を追加し、
 // コレクション名＝テーブル名、ドキュメント＝行として置き換えます。
 import type { CollectionName } from '../types';
+import { IS_DEMO } from '../config';
 
 export const COLLECTIONS: CollectionName[] = [
   'patients', 'questionnaires', 'plans', 'meal_days', 'foods', 'materials', 'distributions', 'guidance_docs', 'progress', 'products', 'settings', 'audit_logs',
@@ -23,11 +24,41 @@ export interface Backend {
 
 const LS_PREFIX = 'hosaka-nutrition:v1:';
 
+// お試し版は端末にも何も残さない（院内アプリと同じサイトなので、院内アプリの保存内容にも触れない）
 function lsGet(key: string): string | null {
+  if (IS_DEMO) return null;
   try { return window.localStorage.getItem(key); } catch { return null; }
 }
 function lsSet(key: string, v: string) {
+  if (IS_DEMO) return;
   try { window.localStorage.setItem(key, v); } catch { /* 保存できない環境 */ }
+}
+
+/** メモリーの中だけに置く保存先（お試し版用。画面を閉じると消える） */
+export class MemoryBackend implements Backend {
+  kind = 'local' as const;
+  private data: Record<string, Docs> = {};
+  private onDocs?: (c: CollectionName, docs: Docs, fromCache: boolean) => void;
+  constructor(private seed: Partial<Record<CollectionName, Docs>> = {}) {}
+  start(onDocs: (c: CollectionName, docs: Docs, fromCache: boolean) => void, onStatus: (s: BackendStatus) => void) {
+    this.onDocs = onDocs;
+    for (const c of COLLECTIONS) {
+      this.data[c] = { ...(this.seed[c] ?? {}) };
+      onDocs(c, this.data[c], false);
+    }
+    onStatus({ kind: 'local', state: 'ready' });
+  }
+  async set(c: CollectionName, id: string, doc: Record<string, unknown>) {
+    this.data[c] = { ...(this.data[c] ?? {}), [id]: doc };
+    this.onDocs?.(c, this.data[c], false);
+  }
+  async remove(c: CollectionName, id: string) {
+    const next = { ...(this.data[c] ?? {}) };
+    delete next[id];
+    this.data[c] = next;
+    this.onDocs?.(c, next, false);
+  }
+  stop() {}
 }
 
 export class LocalBackend implements Backend {

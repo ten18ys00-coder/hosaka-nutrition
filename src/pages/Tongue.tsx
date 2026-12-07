@@ -20,6 +20,7 @@ import { bodyCandidate, coatCandidate, readColors, rgbCss } from '../lib/tongueC
 import { deletePhotos, fileToDataUrl, loadPhoto, storePhoto } from '../lib/photos';
 import { makeLineImage } from '../lib/tongueImage';
 import { todayStr } from '../lib/calc';
+import { IS_DEMO } from '../config';
 
 const md = (d: string) => d.slice(5).replace('-', '/');
 
@@ -264,7 +265,7 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
             <div className="mt-3 space-y-2">
               <label className="flex min-h-11 items-start gap-2 rounded-xl border border-line px-3 py-2 text-sm">
                 <input type="checkbox" className="mt-1 h-5 w-5 accent-[#214d3d]" checked={c.photo_consent} onChange={(e) => setC((x) => ({ ...x, photo_consent: e.target.checked }))} />
-                <span><b>本人の同意あり</b>：舌の写真を院内の記録として撮影・保存し、前回との比較に使うことに同意をもらった</span>
+                <span><b>本人の同意あり</b>：舌の写真を院内の記録として撮影・保存し、前回との比較に使うことに同意をもらった{IS_DEMO && <span className="block text-[12px] text-muted">お試し版では、写真はこの端末の中だけで使い、どこにも保存しません。</span>}</span>
               </label>
               <Field label="撮影の条件（次回も同じにするため）"><TextInput value={c.light} onChange={(e) => setC((x) => ({ ...x, light: e.target.value }))} placeholder="例：施術室の窓側・院のライト・午前" /></Field>
             </div>
@@ -501,7 +502,7 @@ function ResultView({ p, check, prev, patterns }: { p: Patient; check: TongueChe
         </Notice>
       )}
 
-      {nutrients.length > 0 && (
+      {nutrients.length > 0 && !IS_DEMO && (
         <div>
           <h4 className="mb-2 text-[15px] font-bold text-brand">関係する栄養素の摂取状況</h4>
           <NutrientLink p={p} keys={nutrients} />
@@ -851,7 +852,7 @@ function EditTab() {
 
   return (
     <div className="space-y-4">
-      <Notice tone="info">見立てごとの説明・食事・ツボ・生活・サプリ、つながる所見を書き換えられます。書き換えた内容は、院のすべての端末とこれまでの記録の表示に反映されます。</Notice>
+      <Notice tone="info">見立てごとの説明・食事・ツボ・生活・サプリ、つながる所見を書き換えられます。{IS_DEMO ? 'お試し版では、書き換えた内容は画面を閉じると元に戻ります。' : '書き換えた内容は、院のすべての端末とこれまでの記録の表示に反映されます。'}</Notice>
       <Button variant="primary" icon={<Plus size={17} />} onClick={() => setEditing({ id: uid('tp'), name: '', tcm_name: '', summary: '', tcm: '', physio: [], foods: [], lifestyle: [], moxa: [], press: [], supplements: [], nutrients: [], triggers: {}, custom: true })}>新しい見立てを追加</Button>
       <ul className="space-y-2">
         {all.map((p) => {
@@ -908,7 +909,7 @@ export default function TonguePage() {
         { key: 'points', label: 'ツボとセルフお灸' },
         { key: 'edit', label: '中身の編集' },
       ]} />
-      {tab === 'record' && (!p ? <EmptyState title="患者を選択してください" action={<Button onClick={() => go('patients')}>患者管理へ</Button>} /> : (
+      {tab === 'record' && (!p ? <EmptyState title="患者を選択してください" action={IS_DEMO ? undefined : <Button onClick={() => go('patients')}>患者管理へ</Button>} /> : (
         <div className="space-y-5">
           <div className="rounded-xl border border-line bg-beige-50 px-4 py-3"><PatientSummary p={p} /></div>
           <TongueBody key={p.id} p={p} patterns={patterns} />

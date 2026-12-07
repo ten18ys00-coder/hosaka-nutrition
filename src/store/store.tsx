@@ -12,6 +12,7 @@ import {
 } from '../data/demo';
 import { todayStr } from '../lib/calc';
 import { deletePatientPhotos } from '../lib/photos';
+import { IS_DEMO } from '../config';
 
 const BUILTINS: { [C in CollectionName]: CollectionMap[C][] } = {
   patients: DEMO_PATIENTS,
@@ -301,7 +302,7 @@ export function useDraft<T>(key: string, initial: () => T): [T, (v: T | ((p: T) 
   );
   const clear = useCallback(() => {
     draftMem.delete(keyRef.current);
-    try { window.localStorage.removeItem('hosaka-nutrition:v1:draft:' + keyRef.current); } catch { /* noop */ }
+    if (!IS_DEMO) { try { window.localStorage.removeItem('hosaka-nutrition:v1:draft:' + keyRef.current); } catch { /* noop */ } }
   }, []);
   return [val, set, clear];
 }

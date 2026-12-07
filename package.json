@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build:web": "tsc --noEmit && VITE_TARGET=web vite build && rm -rf docs && cp -r dist-web docs && touch docs/.nojekyll",
-    "build:artifact": "tsc --noEmit && VITE_TARGET=artifact vite build"
+    "build:web": "tsc --noEmit && VITE_TARGET=web vite build && VITE_TARGET=demo vite build && rm -rf docs && cp -r dist-web docs && mkdir -p docs/tongue-demo && cp dist-demo/demo.html docs/tongue-demo/index.html && touch docs/.nojekyll",
+    "build:artifact": "tsc --noEmit && VITE_TARGET=artifact vite build",
+    "build:demo": "tsc --noEmit && VITE_TARGET=demo vite build"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
