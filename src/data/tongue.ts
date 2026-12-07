@@ -380,6 +380,52 @@ export function tcmOf(id: string): string {
   return FINDING_MAP[id]?.tcm.replace(/。$/, '') ?? SYMPTOM_TCM[id] ?? '';
 }
 
+// ───────── 寒熱のものさし（寒＝体の冷え ⇔ 正常 ⇔ 熱） ─────────
+export const KANNETSU_STEPS: { pos: number; art: string; label: string; sub: string }[] = [
+  { pos: -3, art: 'kn0', label: '淡白（強）', sub: '強い冷え' },
+  { pos: -2, art: 'kn1', label: '淡白', sub: '冷え' },
+  { pos: -1, art: 'kn2', label: '淡白（弱）', sub: 'やや冷え' },
+  { pos: 0, art: 'kn3', label: '淡紅', sub: '正常' },
+  { pos: 1, art: 'kn4', label: '紅', sub: 'やや熱' },
+  { pos: 2, art: 'kn5', label: '紅絳', sub: '熱' },
+  { pos: 3, art: 'kn6', label: '絳', sub: '強い熱' },
+];
+/** 舌の色（本体）の位置。ものさしの土台にする */
+const BODY_POS: Record<string, number> = { c_pale: -2, c_normal: 0, c_red: 1.2, c_crimson: 3 };
+/** 舌の色以外の、寒（−）・熱（＋）の重み */
+export const KANNETSU_WEIGHTS: Record<string, number> = {
+  coat_wet: -2, swollen: -1, teeth: -0.5, s_cold_limbs: -1, s_cold_belly: -1.5, g_morning: -1, g_b6: -0.5, g_b7: -1, s_nocturia: -0.5, s_lowback: -0.5, 'root:wet': -1, 'tip:pale': -1,
+  tip_red: 1, dots: 1, coat_yellow: 2, coat_dry: 1.5, coat_none: 2, cracks: 1, thin: 0.5, s_hot: 1, s_night_sweat: 1.5, s_dry_mouth: 1, s_bad_breath: 0.5, g_b1: 1, g_b2: 0.5, g_smell: 0.5, g_gas_smell: 0.5, 'tip:red': 1, 'center:yellow': 1, 'root:yellow': 1,
+};
+export interface KanNetsu { score: number; pos: number; label: string; detail: string; hits: { id: string; w: number }[] }
+/** 寒熱の位置（−3 寒 〜 ＋3 熱）。舌の色を土台に、苔・体の様子で少し動かす */
+export function kanNetsu(findings: string[], symptoms: string[], zones?: Record<string, string[]>): KanNetsu {
+  const ids = [...new Set([...expandFindings(findings, zones), ...symptoms])];
+  const hits = ids.filter((i) => KANNETSU_WEIGHTS[i]).map((i) => ({ id: i, w: KANNETSU_WEIGHTS[i] }));
+  const score = hits.reduce((a, h) => a + h.w, 0);
+  const has = (x: string) => ids.includes(x);
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  let base: number | null = null;
+  for (const k of ['c_crimson', 'c_red', 'c_pale', 'c_normal']) if (base == null && has(k)) base = BODY_POS[k];
+  if (base == null && has('c_purple')) base = score <= -1 ? -3 : score >= 1 ? 3 : -2; // 青紫は冷え側、絳紫は熱側
+  const pos = base == null ? clamp(score / 3, -2.5, 2.5) : clamp(base + clamp(score / 6, -1, 1), -3, 3);
+  let label = '正常に近い';
+  let detail = '寒と熱の偏りは目立たない。';
+  if (pos <= -0.6) {
+    label = pos <= -2.2 ? '寒（強い冷え）' : '寒（冷え）';
+    detail = has('c_purple') ? '冷えで血の巡りも滞る傾向（青紫）。' : has('coat_thick') || has('coat_greasy') ? '冷えに、余分な水（寒湿）が重なる傾向。' : '体を温める力（陽気）が足りない傾向。';
+  } else if (pos >= 0.6) {
+    const yin = has('coat_none') || has('coat_peeled') || has('cracks') || has('s_night_sweat') || has('thin');
+    const excess = has('coat_yellow') || has('coat_thick') || has('coat_greasy');
+    label = pos >= 2.2 ? '熱（強い）' : '熱';
+    detail = yin && excess ? 'こもった熱（実熱）と、潤い不足（陰液不足）による熱が混じる傾向。'
+      : yin ? '体の潤い（陰液）が足りず、相対的に熱がこもる傾向（虚熱）。'
+      : excess ? '余分な熱がこもる傾向（実熱）。苔が黄色く厚い。'
+      : '熱に傾いている。';
+  }
+  return { score, pos, label, detail, hits };
+}
+
 // ───────── 持病・飲んでいる薬・状態（提案を安全に絞るため） ─────────
 export interface SafetyItem { id: string; group: '持病・体の状態' | '飲んでいる薬'; label: string; keywords: string[] }
 export const SAFETY: SafetyItem[] = [

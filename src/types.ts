@@ -354,6 +354,25 @@ export interface TonguePatternDef {
 export interface TongueContent extends BaseEntity {
   patterns: Record<string, TonguePatternDef>; // 書き換えた見立て・追加した見立て
   hidden: string[]; // 使わない見立て
+  finding_notes?: Record<string, { physio: string[]; tcm: string[] }>; // 学習で足した、所見ごとの説明
+  learned_notes?: string[]; // 学習で足した、全体の気づき
+}
+
+/** 学習：ネットから集めた研究・解説を、院長が採用するまでの提案 */
+export interface TongueLearn extends BaseEntity {
+  status: 'new' | 'adopted' | 'skipped';
+  found_at: string; // 集めた日
+  title: string;
+  summary: string; // 自分の言葉でまとめたもの
+  kind: string; // 研究の種類（ランダム化比較試験・観察研究・系統的レビュー・解説 など）
+  evidence: string; // 人数・研究数など
+  sources: { title: string; url: string; year?: string }[];
+  target: { type: 'finding' | 'pattern' | 'general'; id?: string };
+  proposal: { field: 'physio' | 'tcm' | 'foods' | 'lifestyle' | 'tcm_links' | 'note'; pattern_id?: string; finding_id?: string; label?: string; text: string };
+  caution?: string;
+  decided_at?: string;
+  decided_by?: string;
+  applied_text?: string; // 採用したときの文（書き換えた場合はその文）
 }
 
 export interface Product extends BaseEntity {
@@ -404,7 +423,8 @@ export type CollectionName =
   | 'cycle_logs'
   | 'cycle_profiles'
   | 'tongue_checks'
-  | 'tongue_content';
+  | 'tongue_content'
+  | 'tongue_learn';
 
 export interface CollectionMap {
   patients: Patient;
@@ -426,4 +446,5 @@ export interface CollectionMap {
   cycle_profiles: CycleProfile;
   tongue_checks: TongueCheck;
   tongue_content: TongueContent;
+  tongue_learn: TongueLearn;
 }

@@ -1,10 +1,10 @@
 // 舌のイラスト（見分け方の見本）・部位の地図・撮り方の見本・便の形のアイコン
 // 実在の写真は使わず、色と形の特徴だけを描いた見本。実際の色は照明やカメラで変わる。
 import React from 'react';
-import { ZONES, ZONE_SIGNS, type ZoneId } from '../data/tongue';
+import { KANNETSU_STEPS, ZONES, ZONE_SIGNS, type ZoneId } from '../data/tongue';
 
 // ───────── 舌のイラスト ─────────
-const BODY = { normal: '#e8959b', pale: '#f3cbc7', red: '#dc4c58', crimson: '#a51f37', purple: '#9b6a92' };
+const BODY = { normal: '#e8959b', pale: '#f3cbc7', red: '#dc4c58', crimson: '#a51f37', purple: '#9b6a92', bluepurple: '#b3a0c8', palepink: '#efb4b4', redcrimson: '#c2303f', verypale: '#f8e4e0' };
 const COAT = { white: '#ffffff', thick: '#f6f2ea', yellow: '#e8cd6a', gray: '#7a746c' };
 
 interface Spec {
@@ -26,6 +26,14 @@ export const FINDING_ART: Record<string, Partial<Spec>> = {
   coat_none: { coat: null, gloss: true, body: 'red' }, coat_gray: { coat: { color: 'gray', op: 0.85, dots: true } },
   vein_dilated: { under: 'dilated' }, vein_dark: { under: 'dark' },
   tremor: { tremor: true }, deviated: { rotate: 16 }, ulcer: { ulcer: true },
+  // 寒熱のものさし
+  kn0: { body: 'verypale', w: 37, coat: { color: 'thick', op: 0.85 }, wet: true },
+  kn1: { body: 'pale', w: 35, coat: { color: 'white', op: 0.65 }, wet: true },
+  kn2: { body: 'palepink', w: 34, coat: { color: 'white', op: 0.55 } },
+  kn3: {},
+  kn4: { body: 'red', coat: { color: 'white', op: 0.3 } },
+  kn5: { body: 'redcrimson', coat: { color: 'yellow', op: 0.35 } },
+  kn6: { body: 'crimson', w: 30, coat: null, gloss: true, cracks: true },
 };
 
 function outline(w: number) {
@@ -215,4 +223,40 @@ export function BristolIcon({ type, size = 44 }: { type: number; size?: number }
     7: <path d="M4 24 C 10 18, 20 22, 30 19 C 40 16, 50 22, 58 20 C 60 26, 50 30, 30 30 C 12 30, 2 29, 4 24 Z" fill="#a8763f" stroke={d} opacity="0.85" />,
   };
   return <svg viewBox="0 0 62 36" width={size} height={size * 0.58} role="img" aria-label={`${type}型`} style={{ display: 'block' }}>{art[type]}</svg>;
+}
+
+// ───────── 寒熱のものさし ─────────
+export function KanNetsuScale({ pos, colorPos, label, detail, compact }: { pos: number | null; colorPos?: number | null; label?: string; detail?: string; compact?: boolean }) {
+  const pct = (p: number) => ((p + 3) / 6) * 100;
+  return (
+    <div>
+      <div className="grid grid-cols-7 items-start gap-0.5">
+        {KANNETSU_STEPS.map((s) => (
+          <div key={s.pos} className="flex flex-col items-center text-center">
+            <TongueIllust id={s.art} size={compact ? 30 : 40} title={`${s.label}の見本`} />
+            <span className="mt-0.5 text-[10.5px] font-bold leading-tight text-ink">{s.label}</span>
+            {!compact && <span className="text-[9.5px] leading-tight text-muted">{s.sub}</span>}
+          </div>
+        ))}
+      </div>
+      <div className="relative mt-3 h-3 rounded-full" style={{ background: 'linear-gradient(90deg,#2f63d6 0%,#9cb7f0 30%,#ffffff 50%,#f5a58f 70%,#e0442b 100%)' }}>
+        {pos != null && (
+          <span className="absolute -top-2.5 -translate-x-1/2" style={{ left: `${pct(pos)}%` }} aria-label="所見から見た位置">
+            <svg width="18" height="16" viewBox="0 0 18 16"><path d="M9 16 L1 2 H17 Z" fill="#1d2925" stroke="#fff" strokeWidth="1.5" /></svg>
+          </span>
+        )}
+        {colorPos != null && (
+          <span className="absolute top-2.5 -translate-x-1/2" style={{ left: `${pct(colorPos)}%` }} aria-label="写真の色から見た位置">
+            <svg width="16" height="14" viewBox="0 0 16 14"><path d="M8 0 L15 13 H1 Z" fill="#fff" stroke="#7a4a10" strokeWidth="1.5" /></svg>
+          </span>
+        )}
+      </div>
+      <div className="mt-3 flex justify-between text-[11.5px] font-bold">
+        <span className="text-[#2f63d6]">← 寒（体の冷え）</span><span className="text-muted">正常</span><span className="text-[#c4381f]">熱（こもる熱・潤い不足）→</span>
+      </div>
+      {(label || detail) && (
+        <p className="mt-1.5 text-[13.5px]"><b>▼ {label}</b>{detail && <span className="ml-1">{detail}</span>}{colorPos != null && <span className="ml-1 text-[12px] text-muted">（△は写真の色からの目安）</span>}</p>
+      )}
+    </div>
+  );
 }

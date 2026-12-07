@@ -10,6 +10,7 @@ import { MemoryBackend } from './store/backend';
 import { NavProvider, useNav } from './components/nav';
 import { Button, ConfirmProvider, ToastProvider } from './components/ui';
 import TonguePage from './pages/Tongue';
+import { TONGUE_LEARN_SEED } from './data/tongueLearnSeed';
 
 const T = '2026-12-07T00:00:00.000Z';
 const emptyStudent = { sport: '', practice_frequency: '', practice_hours: null, injury: '', growth: '', snacking: '' };
@@ -64,7 +65,10 @@ function DemoShell() {
   );
 }
 
-const seed = { patients: Object.fromEntries([TRY_F, TRY_M].map((p) => [p.id, p as unknown as Record<string, unknown>])) };
+const seed = {
+  patients: Object.fromEntries([TRY_F, TRY_M].map((p) => [p.id, p as unknown as Record<string, unknown>])),
+  tongue_learn: Object.fromEntries(TONGUE_LEARN_SEED.map((l) => [l.id, l as unknown as Record<string, unknown>])),
+};
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

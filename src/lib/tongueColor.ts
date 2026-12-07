@@ -54,14 +54,29 @@ export function readColors(samples: TongueSample[]): { white: RGB | null; body: 
   return { white, body: mk('body'), coat: mk('coat') };
 }
 
-/** 舌の本体の色の候補（目安）。最終的な判断は目で見て選ぶ */
+/** 舌の本体の色の候補（目安）。最終的な判断は目で見て選ぶ。
+ *  しきい値は、寒熱の順に並べた舌の見本表（院長提供、2026-12-07）を白で補正して測った値で合わせた：
+ *  淡白＝赤み6〜18・明るさ83〜87／淡紅〜紅＝赤み約35・明るさ71〜75／絳＝明るさ約62・黄み約19（色合いが橙寄り）。
+ *  見本表では淡紅と紅の色の差が小さいため、紅は赤みがかなり強いときだけ候補にする。 */
 export function bodyCandidate(r: ColorReading | null): { id: string; label: string } | null {
   if (!r) return null;
-  if ((r.h > 345 || r.h < 12) && r.L < 58) return { id: 'c_purple', label: '紫っぽい・暗い' };
-  if (r.a < 17) return { id: 'c_pale', label: '白っぽい' };
-  if (r.a >= 34 && r.L < 46) return { id: 'c_crimson', label: '深い赤' };
-  if (r.a >= 31) return { id: 'c_red', label: '赤い' };
+  if (r.L < 66 && r.b >= 12) return { id: 'c_crimson', label: '深い赤（絳）' };
+  if ((r.h >= 330 || r.h < 2) && r.L < 66) return { id: 'c_purple', label: '紫っぽい・暗い' };
+  if (r.a < 22 && r.L >= 70) return { id: 'c_pale', label: '白っぽい' };
+  if (r.a >= 40) return { id: 'c_red', label: '赤い' };
   return { id: 'c_normal', label: 'うすいピンク' };
+}
+
+/** 写真の色から見た寒熱の位置（-3 寒 〜 +3 熱）。目安 */
+export function colorHeat(r: ColorReading | null): number | null {
+  if (!r) return null;
+  if (r.L < 66 && r.b >= 12) return 3;
+  if ((r.h >= 330 || r.h < 2) && r.L < 66) return -3;
+  if (r.a < 12) return -2.5;
+  if (r.a < 22) return -1.5;
+  if (r.a < 28) return -0.5;
+  if (r.a < 40) return 0;
+  return 1.5;
 }
 
 /** 苔の色の候補（目安） */

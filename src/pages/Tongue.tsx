@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown, BookOpenText, Camera, Columns2, Edit3, EyeOff, Flame, Hand, ImageDown, Pencil, Pipette, Plus, Printer, RotateCcw, Save, ScanFace, Share2, Trash2, X,
+  ArrowDown, BookOpenText, Camera, Check, Columns2, Edit3, ExternalLink, EyeOff, Flame, GraduationCap, Hand, ImageDown, Pencil, Pipette, Plus, Printer, RotateCcw, Save, ScanFace, Share2, Trash2, X,
 } from 'lucide-react';
-import type { NutrientKey, Patient, TongueCheck, TongueContent, TonguePatternDef, TongueSample } from '../types';
+import type { NutrientKey, Patient, TongueCheck, TongueContent, TongueLearn, TonguePatternDef, TongueSample } from '../types';
 import { uid, useDraft, useStore } from '../store/store';
 import { PatientPicker, useCurrentPatient, useNav } from '../components/nav';
 import { Badge, Button, Card, EmptyState, Field, Modal, Notice, PageHeader, Tabs, TextArea, TextInput, cx, useConfirm, useToast } from '../components/ui';
@@ -10,18 +10,18 @@ import { PrintPreview } from '../components/PrintPreview';
 import { PatientSummary } from './Patients';
 import { NutrientLink } from './Skin';
 import { ALL_VIEWS, PointFigure, PointFigures } from '../components/acupoints';
-import { BristolIcon, PhotoGuide, TongueIllust, TongueZoneMap, zoneSummary } from '../components/tongueArt';
+import { BristolIcon, KanNetsuScale, PhotoGuide, TongueIllust, TongueZoneMap, zoneSummary } from '../components/tongueArt';
 import { TongueCamera } from '../components/TongueCamera';
 import {
   DEFAULT_PATTERNS, FINDINGS, FINDING_GROUPS, FINDING_MAP, MOXA_GUIDE, PHOTO_TIPS, POINTS, POINT_MAP, PRESS_GUIDE, SAFETY, SAFETY_MAP, STAFF_MOXA_NOTE,
   SYMPTOMS, SYMPTOM_GROUPS, TONGUE_NOTE, VIEW_LABEL, defaultChosen, labelOf, suppBlocked, mergePatterns, safetyEffects, safetyFromText, scorePatterns, tongueAlerts,
   type PatternScore, type SafetyEffect,
   GAS_COUNT, GAS_SIGNS, GUT_BRISTOL, GUT_COLORS, GUT_FREQ, GUT_NOTES, GUT_SIGNS, GUT_TIPS, ZONES, ZONE_MAP, ZONE_SIGNS, expandFindings, isGut, isTongueId, zoneKeys,
-  FOOD_TCM, GOGYO, GOGYO_ORGANS, SYMPTOM_TCM, TONGUE_BASICS, avoidTcmFrom, foodTcmFrom, tcmOf,
+  FOOD_TCM, GOGYO, GOGYO_ORGANS, SYMPTOM_TCM, TONGUE_BASICS, avoidTcmFrom, foodTcmFrom, tcmOf, kanNetsu,
   type GutOption, type ZoneId,
 } from '../data/tongue';
 import { NUTRIENT_MAP } from '../data/nutrients';
-import { bodyCandidate, coatCandidate, readColors, rgbCss } from '../lib/tongueColor';
+import { bodyCandidate, coatCandidate, colorHeat, readColors, rgbCss } from '../lib/tongueColor';
 import { deletePhotos, fileToDataUrl, loadPhoto, storePhoto } from '../lib/photos';
 import { makeLineImage } from '../lib/tongueImage';
 import { todayStr } from '../lib/calc';
@@ -573,10 +573,13 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
           <Field label="スタッフ用メモ（患者さんには出ません）"><TextArea value={c.notes} onChange={(e) => setC((x) => ({ ...x, notes: e.target.value }))} /></Field>
         </section>
 
-        {live.length > 0 && (
+        {(live.length > 0 || c.findings.length > 0) && (
           <div className="rounded-xl border border-sage-200 bg-brand-50 px-3 py-2.5 text-sm">
             <p className="mb-1 font-bold text-brand">今の入力での見立て</p>
             {live.map((s) => <p key={s.pattern.id}>{s.pattern.name}（{s.pattern.tcm_name}）<span className="num ml-1 text-muted">{s.score}点</span></p>)}
+            <div className="mt-2 rounded-lg bg-white px-2 py-2">
+              {(() => { const kn = kanNetsu(c.findings, c.symptoms, c.zones); return <KanNetsuScale compact pos={kn.pos} colorPos={colorHeat(readColors(c.samples).body)} label={kn.label} />; })()}
+            </div>
           </div>
         )}
 
@@ -752,6 +755,11 @@ function ResultView({ p, check, prev, patterns }: { p: Patient; check: TongueChe
         {check.safety.length > 0 && <p className="mt-1 text-sm text-amber-800">持病・薬：{check.safety.map((i) => SAFETY_MAP[i]?.label ?? i).join('・')}</p>}
       </div>
 
+      <div className="rounded-xl border border-line px-3 py-3">
+        <h4 className="mb-2 text-[15px] font-bold text-brand">寒熱のものさし</h4>
+        {(() => { const kn = kanNetsu(check.findings, check.symptoms, check.zones); return <KanNetsuScale pos={kn.pos} colorPos={colorHeat(readColors(check.samples).body)} label={kn.label} detail={kn.detail} />; })()}
+      </div>
+      <LearnedNotes findings={ef} />
       <ZoneResult zones={check.zones} />
       <GutResult symptoms={check.symptoms} />
 
@@ -834,6 +842,7 @@ function SheetBody({ p, check, patterns, clinic, photo, under }: { p: Patient; c
       <h2>今回の舌の様子</h2>
       <p>{check.findings.length ? check.findings.map(labelOf).join('、') : zs.length ? '' : '—'}</p>
       {zs.length > 0 && <p>{zs.map((z) => `${z.zone.short}（${z.zone.organ}）：${z.signs.join('・')}`).join('　')}</p>}
+      {(() => { const kn = kanNetsu(check.findings, check.symptoms, check.zones); return <div style={{ margin: '2mm 0 1mm', maxWidth: '130mm' }}><KanNetsuScale compact pos={kn.pos} label={kn.label} detail={kn.detail} /></div>; })()}
       {gutSel.length > 0 && (
         <>
           <h2>お通じ・お腹のガス</h2>
@@ -1023,6 +1032,16 @@ function GuideTab({ patterns }: { patterns: TonguePatternDef[] }) {
         <GogyoTable />
         <p className="mt-2 text-[12px] text-muted">見立ての説明では、関係する臓をこの表で色づけしています。</p>
       </Card>
+      <Card title="寒熱のものさし">
+        <KanNetsuScale pos={null} />
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-[14px]">
+          <li>左ほど冷え（寒）：舌は白っぽく、苔は白く湿りやすい。体を温める力（陽気）の不足。さらに左の青紫は、強い冷えで血の巡りも滞る状態。</li>
+          <li>真ん中が正常：うすいピンク（淡紅）に、うすい白い苔。</li>
+          <li>右ほど熱：舌は赤く、深い赤（絳）になるほど熱が強い。苔が黄色く厚ければこもった熱（実熱）、苔が少なくひび割れがあれば潤い不足による熱（虚熱・陰液不足）。さらに右の絳紫は、熱で血の巡りも滞る状態。</li>
+          <li>▼の位置は、舌の色を土台にして、苔や体の様子で少し動かしています。</li>
+          <li>結果の▼は所見と体の様子から、△は写真の色から出した目安。写真の色の目安は、寒熱の順に並んだ舌の見本表の色を測って合わせています。</li>
+        </ul>
+      </Card>
       <Card title="舌の部位">
         <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
           <TongueZoneMap zones={{}} size={180} />
@@ -1052,6 +1071,7 @@ function GuideTab({ patterns }: { patterns: TonguePatternDef[] }) {
                     <p><span className="mr-1 rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand">生理学</span>{f.physio}</p>
                   </div>
                   {rel.length > 0 && <p className="mt-1 text-[12px] text-muted">関係する見立て：{rel.map((p) => p.name).join('・')}</p>}
+                  <LearnedFor id={f.id} />
                   </div>
                 </li>
               );
@@ -1255,14 +1275,150 @@ function EditTab() {
   );
 }
 
+// ───────── 学習 ─────────
+function useFindingNotes() {
+  const { tongueContent } = useStore();
+  return tongueContent?.finding_notes ?? {};
+}
+function LearnedFor({ id }: { id: string }) {
+  const notes = useFindingNotes()[id];
+  if (!notes || (!notes.physio.length && !notes.tcm.length)) return null;
+  return (
+    <ul className="mt-1 space-y-0.5 text-[13px]">
+      {notes.physio.map((t) => <li key={t}><span className="mr-1 rounded bg-sky-50 px-1.5 py-0.5 text-[10.5px] font-bold text-sky-800">学習・生理学</span>{t}</li>)}
+      {notes.tcm.map((t) => <li key={t}><span className="mr-1 rounded bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-bold text-amber-800">学習・東洋医学</span>{t}</li>)}
+    </ul>
+  );
+}
+function LearnedNotes({ findings }: { findings: string[] }) {
+  const notes = useFindingNotes();
+  const rows = findings.filter((f) => notes[f] && (notes[f].physio.length || notes[f].tcm.length));
+  if (!rows.length) return null;
+  return (
+    <div className="rounded-xl border border-sky-200 bg-sky-50/50 px-3 py-2.5">
+      <p className="mb-1 flex items-center gap-1.5 text-[14px] font-bold text-sky-900"><GraduationCap size={16} />研究から分かっていること（学習で採用）</p>
+      {rows.map((f) => <div key={f} className="text-[13.5px]"><b>{labelOf(f)}</b><LearnedFor id={f} /></div>)}
+    </div>
+  );
+}
+
+const FIELD_LABEL: Record<string, string> = { physio: '生理学の説明', tcm: '東洋医学での見方', foods: '食事', lifestyle: '生活', tcm_links: '東洋医学の関連', note: '院の気づき' };
+
+function whereText(l: TongueLearn, patterns: TonguePatternDef[]): string {
+  const f = l.proposal.field;
+  if (l.proposal.finding_id) return `所見「${labelOf(l.proposal.finding_id)}」› ${FIELD_LABEL[f] ?? f}`;
+  if (l.proposal.pattern_id) return `見立て「${patterns.find((p) => p.id === l.proposal.pattern_id)?.name ?? l.proposal.pattern_id}」› ${FIELD_LABEL[f] ?? f}`;
+  return '学習の記録（全体の気づき）';
+}
+
+/** 採用：中身（tongue_content）に文を足す。取り消し：足した文を外す */
+function applyLearn(content: TongueContent, l: TongueLearn, text: string, undo = false): TongueContent {
+  const next: TongueContent = { ...content, patterns: { ...content.patterns }, finding_notes: { ...(content.finding_notes ?? {}) }, learned_notes: [...(content.learned_notes ?? [])] };
+  const pr = l.proposal;
+  const addTo = (xs: string[]) => (undo ? xs.filter((x) => x !== text) : xs.includes(text) ? xs : [...xs, text]);
+  if (pr.finding_id) {
+    const cur = next.finding_notes![pr.finding_id] ?? { physio: [], tcm: [] };
+    next.finding_notes![pr.finding_id] = pr.field === 'tcm' ? { ...cur, tcm: addTo(cur.tcm) } : { ...cur, physio: addTo(cur.physio) };
+  } else if (pr.pattern_id) {
+    const base = next.patterns[pr.pattern_id] ?? DEFAULT_PATTERNS.find((p) => p.id === pr.pattern_id);
+    if (!base) return content;
+    const p = { ...base };
+    if (pr.field === 'physio') p.physio = addTo(p.physio);
+    else if (pr.field === 'foods') p.foods = addTo(p.foods);
+    else if (pr.field === 'lifestyle') p.lifestyle = addTo(p.lifestyle);
+    else if (pr.field === 'tcm') p.tcm = undo ? p.tcm.replace(` ${text}`, '').replace(text, '') : p.tcm.includes(text) ? p.tcm : `${p.tcm} ${text}`;
+    else if (pr.field === 'tcm_links') {
+      const links = p.tcm_links ?? [];
+      p.tcm_links = undo ? links.filter((x) => x.text !== text) : links.some((x) => x.text === text) ? links : [...links, { label: pr.label || '学習', text }];
+    }
+    next.patterns[pr.pattern_id] = p;
+  } else {
+    next.learned_notes = addTo(next.learned_notes!);
+  }
+  return next;
+}
+
+function LearnCard({ l, patterns, onAdopt, onSkip, onUndo }: { l: TongueLearn; patterns: TonguePatternDef[]; onAdopt: (text: string) => void; onSkip: () => void; onUndo: () => void }) {
+  const [edit, setEdit] = useState(false);
+  const [text, setText] = useState(l.applied_text ?? l.proposal.text);
+  return (
+    <li className={cx('rounded-2xl border px-3.5 py-3', l.status === 'new' ? 'border-sky-200 bg-white' : l.status === 'adopted' ? 'border-emerald-200 bg-emerald-50/40' : 'border-line bg-stone-50')}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {l.status === 'new' && <Badge tone="info" icon={false}>新着</Badge>}
+        {l.status === 'adopted' && <Badge tone="good">採用済み</Badge>}
+        {l.status === 'skipped' && <Badge tone="muted" icon={false}>見送り</Badge>}
+        <Badge tone="muted" icon={false}>{l.kind}</Badge>
+        <span className="text-[12px] text-muted">{l.found_at.replace(/-/g, '/')} に収集</span>
+      </div>
+      <h4 className="mt-1.5 text-[16px] font-bold text-ink">{l.title}</h4>
+      <p className="mt-1 text-[14px] leading-relaxed">{l.summary}</p>
+      <p className="mt-1 text-[12px] text-muted">研究の規模：{l.evidence}</p>
+      <div className="mt-2 rounded-xl bg-beige-50 px-3 py-2 text-[14px]">
+        <p className="text-[12px] font-bold text-muted">入れる場所：{whereText(l, patterns)}</p>
+        {edit && l.status === 'new' ? <TextArea value={text} onChange={(e) => setText(e.target.value)} className="mt-1" /> : <p className="mt-0.5">{l.applied_text ?? l.proposal.text}</p>}
+      </div>
+      {l.caution && <p className="mt-1.5 text-[13px] text-amber-800">注意：{l.caution}</p>}
+      <ul className="mt-2 space-y-0.5 text-[12.5px]">
+        {l.sources.map((src) => (
+          <li key={src.url}><a href={src.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand underline"><ExternalLink size={12} />{src.title}</a></li>
+        ))}
+      </ul>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {l.status === 'new' && <>
+          <Button size="sm" variant="primary" icon={<Check size={15} />} onClick={() => onAdopt(edit ? text.trim() : l.proposal.text)} disabled={edit && !text.trim()}>{edit ? 'この文で採用' : '採用する'}</Button>
+          {!edit && <Button size="sm" icon={<Pencil size={15} />} onClick={() => setEdit(true)}>書き換えて採用</Button>}
+          <Button size="sm" variant="ghost" onClick={onSkip}>見送る</Button>
+        </>}
+        {l.status !== 'new' && <Button size="sm" variant="ghost" icon={<RotateCcw size={15} />} onClick={onUndo}>{l.status === 'adopted' ? '採用を取り消す' : '新着に戻す'}</Button>}
+      </div>
+    </li>
+  );
+}
+
+function LearnTab({ patterns }: { patterns: TonguePatternDef[] }) {
+  const { tongueLearn, tongueContent, save, staff } = useStore();
+  const toast = useToast();
+  const [view, setView] = useState<'new' | 'adopted' | 'skipped'>('new');
+  const content: TongueContent = tongueContent ?? { id: 'main', created_at: '', updated_at: '', patterns: {}, hidden: [] };
+  const list = tongueLearn.filter((l) => l.status === view);
+  const count = (st: TongueLearn['status']) => tongueLearn.filter((l) => l.status === st).length;
+  const decide = async (l: TongueLearn, status: TongueLearn['status'], text?: string) => {
+    if (status === 'adopted' && text) await save('tongue_content', applyLearn(content, l, text), '学習を採用');
+    if (l.status === 'adopted' && status !== 'adopted') await save('tongue_content', applyLearn(content, l, l.applied_text ?? l.proposal.text, true), '学習の採用を取り消し');
+    await save('tongue_learn', { ...l, status, decided_at: new Date().toISOString(), decided_by: staff, applied_text: status === 'adopted' ? text : undefined }, status === 'adopted' ? '学習を採用' : status === 'skipped' ? '学習を見送り' : '学習を新着に戻す');
+    toast(status === 'adopted' ? '採用しました。説明に入りました' : status === 'skipped' ? '見送りました' : '戻しました');
+  };
+  return (
+    <div className="space-y-4">
+      <Notice tone="info" title="学習のしくみ">
+        毎週日曜の夜に、Claudeがネットから舌診・生理学・東洋医学・お灸やツボの新しい研究や解説を集めて、ここに提案として届けます。出典を読んで「採用」したものだけが、見立てや所見の説明に入ります（勝手には変わりません）。
+        {IS_DEMO ? ' お試し版では、採用しても画面を閉じると元に戻ります。' : ' 今すぐ集めたいときは、Claudeに「舌チェックの学習を今すぐやって」と送ってください。'}
+      </Notice>
+      <Tabs<'new' | 'adopted' | 'skipped'> value={view} onChange={setView} tabs={[
+        { key: 'new', label: '新着', count: count('new') }, { key: 'adopted', label: '採用済み', count: count('adopted') }, { key: 'skipped', label: '見送り', count: count('skipped') },
+      ]} />
+      {list.length === 0 ? <EmptyState icon={<GraduationCap size={30} />} title={view === 'new' ? '新しい提案はありません' : view === 'adopted' ? '採用したものはまだありません' : '見送ったものはありません'}>{view === 'new' ? '次の学習で集まった提案が、ここに届きます。' : undefined}</EmptyState> : (
+        <ul className="space-y-3">
+          {list.map((l) => <LearnCard key={l.id} l={l} patterns={patterns} onAdopt={(t) => decide(l, 'adopted', t)} onSkip={() => decide(l, 'skipped')} onUndo={() => decide(l, 'new')} />)}
+        </ul>
+      )}
+      {(content.learned_notes?.length ?? 0) > 0 && (
+        <Card title="院の気づき（学習で採用）">
+          <ul className="list-disc space-y-1 pl-5 text-[14px]">{content.learned_notes!.map((t) => <li key={t}>{t}</li>)}</ul>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 // ───────── ページ ─────────
-type TabKey = 'record' | 'guide' | 'points' | 'edit';
+type TabKey = 'record' | 'guide' | 'points' | 'learn' | 'edit';
 
 export default function TonguePage() {
   const p = useCurrentPatient();
   const { go, sub, setSub } = useNav();
-  const { tongueContent, tongueChecks } = useStore();
-  const tab = (['record', 'guide', 'points', 'edit'].includes(sub ?? '') ? sub : 'record') as TabKey;
+  const { tongueContent, tongueChecks, tongueLearn } = useStore();
+  const tab = (['record', 'guide', 'points', 'learn', 'edit'].includes(sub ?? '') ? sub : 'record') as TabKey;
   const patterns = useMemo(() => mergePatterns(tongueContent), [tongueContent]);
   return (
     <div>
@@ -1271,6 +1427,7 @@ export default function TonguePage() {
         { key: 'record', label: '記録', count: p ? tongueChecks.filter((c) => c.patient_id === p.id).length : undefined },
         { key: 'guide', label: '舌の見方' },
         { key: 'points', label: 'ツボとセルフお灸' },
+        { key: 'learn', label: '学習', count: tongueLearn.filter((l) => l.status === 'new').length || undefined },
         { key: 'edit', label: '中身の編集' },
       ]} />
       {tab === 'record' && (!p ? <EmptyState title="患者を選択してください" action={IS_DEMO ? undefined : <Button onClick={() => go('patients')}>患者管理へ</Button>} /> : (
@@ -1281,6 +1438,7 @@ export default function TonguePage() {
       ))}
       {tab === 'guide' && <GuideTab patterns={patterns} />}
       {tab === 'points' && <PointsTab />}
+      {tab === 'learn' && <LearnTab patterns={patterns} />}
       {tab === 'edit' && <EditTab />}
       <p className="mt-6 flex items-center gap-1.5 text-[12px] text-muted"><BookOpenText size={14} />{TONGUE_NOTE}</p>
     </div>

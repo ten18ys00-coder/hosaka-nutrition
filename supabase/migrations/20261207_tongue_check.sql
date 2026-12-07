@@ -19,3 +19,9 @@ create policy nutri_photos_update on storage.objects for update to authenticated
   with check (bucket_id = 'nutri-photos' and (select private.nutri_allowed()));
 create policy nutri_photos_delete on storage.objects for delete to authenticated
   using (bucket_id = 'nutri-photos' and (select private.nutri_allowed()));
+
+-- 学習（ネットから集めた提案）：tongue_learn を追加
+alter table public.nutri_docs drop constraint nutri_docs_collection_check;
+alter table public.nutri_docs add constraint nutri_docs_collection_check check (collection in (
+  'patients','questionnaires','plans','meal_days','foods','materials','distributions','guidance_docs','progress','products','settings','audit_logs',
+  'body_logs','skin_checks','patient_links','cycle_logs','cycle_profiles','tongue_checks','tongue_content','tongue_learn'));
