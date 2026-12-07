@@ -49,7 +49,7 @@ function ScoreRing({ score }: { score: number }) {
 }
 
 /** 肌の悩みに関係する栄養素と、食事記録（直近7日）の摂取状況 */
-function NutrientLink({ p, keys }: { p: Patient; keys: NutrientKey[] }) {
+export function NutrientLink({ p, keys }: { p: Patient; keys: NutrientKey[] }) {
   const { mealDays, foodMap } = useStore();
   const { go } = useNav();
   const days = mealDays.filter((d) => d.patient_id === p.id).slice(0, 7);

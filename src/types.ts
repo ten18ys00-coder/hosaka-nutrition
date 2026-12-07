@@ -303,6 +303,56 @@ export interface PatientLink extends BaseEntity {
   birth_date?: string; // 年齢の目安の計算用（妊活の受診目安）
 }
 
+// ---- 舌チェック（東洋医学の見立て → 生理学の説明 → 養生） ----
+/** 写真の上でタップした色の見本。x・yは写真の幅・高さに対する割合（0〜1）、rgbは補正前の値 */
+export interface TongueSample {
+  kind: 'white' | 'body' | 'coat';
+  x: number;
+  y: number;
+  rgb: [number, number, number];
+}
+
+export interface TongueCheck extends BaseEntity {
+  patient_id: string;
+  date: string;
+  staff: string;
+  photo: string | null; // 'sb:<保存先>'（Supabase の非公開保存場所）または data URL
+  photo_under: string | null; // 舌の裏
+  photo_consent: boolean; // 写真の撮影・保存に本人の同意あり
+  light: string; // 撮影の条件（場所・ライト・時間帯）
+  samples: TongueSample[];
+  findings: string[]; // 舌の所見
+  symptoms: string[]; // 体の様子
+  safety: string[]; // 持病・飲んでいる薬・妊娠など
+  patterns_override: string[] | null; // 患者さんに出す見立て（null は自動で上位）
+  comment: string; // 院長からのひとこと（患者さん用シートに載る）
+  notes: string; // スタッフ用メモ
+}
+
+/** 見立て（東洋医学の証）ごとの中身。院長が書き換えられる */
+export interface TonguePatternDef {
+  id: string;
+  name: string; // 患者さん向けの呼び名
+  tcm_name: string; // 東洋医学での呼び名
+  summary: string; // ひとことで
+  tcm: string; // 東洋医学での見方
+  physio: string[]; // 生理学での説明
+  foods: string[];
+  lifestyle: string[];
+  moxa: string[]; // セルフお灸のツボ
+  press: string[]; // ツボ押し
+  moxa_note?: string;
+  supplements: { name: string; why: string; caution: string }[];
+  nutrients: NutrientKey[];
+  triggers: Record<string, number>; // 所見・体の様子のid → 関係の強さ 1〜3
+  custom?: boolean;
+}
+
+export interface TongueContent extends BaseEntity {
+  patterns: Record<string, TonguePatternDef>; // 書き換えた見立て・追加した見立て
+  hidden: string[]; // 使わない見立て
+}
+
 export interface Product extends BaseEntity {
   name: string;
   maker: string;
@@ -349,7 +399,9 @@ export type CollectionName =
   | 'skin_checks'
   | 'patient_links'
   | 'cycle_logs'
-  | 'cycle_profiles';
+  | 'cycle_profiles'
+  | 'tongue_checks'
+  | 'tongue_content';
 
 export interface CollectionMap {
   patients: Patient;
@@ -369,4 +421,6 @@ export interface CollectionMap {
   patient_links: PatientLink;
   cycle_logs: CycleLog;
   cycle_profiles: CycleProfile;
+  tongue_checks: TongueCheck;
+  tongue_content: TongueContent;
 }

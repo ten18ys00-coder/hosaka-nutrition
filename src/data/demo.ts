@@ -1,6 +1,6 @@
 // 架空の初期データ（試作用）。実在の人物・患者とは関係ありません。
 import type {
-  BodyLog, CycleLog, CycleProfile, ClinicSettings, Distribution, MealDay, MealItem, MealType, NutritionPlan, Patient, Product, ProgressRecord, QuestionnaireRecord, SkinCheck, StoolColor, UrineColor,
+  BodyLog, CycleLog, CycleProfile, ClinicSettings, Distribution, MealDay, MealItem, MealType, NutritionPlan, Patient, Product, ProgressRecord, QuestionnaireRecord, SkinCheck, StoolColor, TongueCheck, UrineColor,
 } from '../types';
 
 const T = '2026-11-25T00:00:00.000Z';
@@ -231,4 +231,15 @@ export const DEMO_CYCLE_PROFILES: CycleProfile[] = [
   { ...base, id: 'pt-demo-4', patient_id: 'pt-demo-4', goal: 'conceive', cycle_len_hint: 30, trying_since: '2026-03',
     checks: { folate: true, meals3: true, protein: false, iron: false, smoke: true, alcohol: true, sleep: false, warm: false, rubella: true },
     partner: { smoke: false, alcohol: true, sleep: true, food: false } },
+];
+
+// 舌チェック（架空）：写真なし。見立て・注意の出方の見本
+const tongueBase = { photo: null, photo_under: null, photo_consent: false, light: '', samples: [], patterns_override: null, comment: '', notes: '' };
+export const DEMO_TONGUE_CHECKS: TongueCheck[] = [
+  { ...base, ...tongueBase, id: 'tc-demo-1a', patient_id: 'pt-demo-1', date: '2026-11-20', staff: '保坂',
+    findings: ['c_pale', 'teeth', 'swollen', 'coat_wet'], symptoms: ['s_cold_limbs', 's_edema_legs', 's_nocturia', 's_fatigue'], safety: [],
+    comment: '冷えとむくみの流れを、ふくらはぎから変えていきましょう。', notes: '夜間に2回トイレ。夕方の脚のむくみを自覚。' },
+  { ...base, ...tongueBase, id: 'tc-demo-3a', patient_id: 'pt-demo-3', date: '2026-12-01', staff: '保坂',
+    findings: ['c_purple', 'teeth', 'vein_dilated', 'coat_normal'], symptoms: ['s_cold_limbs', 's_edema_legs', 's_nocturia', 's_sitting'], safety: ['h_htn', 'm_bp'],
+    notes: '降圧薬あり。サプリの提案はしない。' },
 ];
