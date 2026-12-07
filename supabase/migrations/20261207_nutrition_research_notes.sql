@@ -100,3 +100,7 @@ $cron$);
 
 -- 6) 追記（2026-12-07）：関係の薄い論文は off_topic として最初から隠す
 --    （nutri_papers_put の許可キーに off_topic を追加。適用済み：nutrition_papers_put_hidden）
+
+-- 7) 追記（2026-12-07）：週1回の日本語まとめは Claude の定期タスクが Supabase の接続から実行する
+--    private.nutri_papers_pending_admin(p_limit) / private.nutri_papers_put_admin(p_items)
+--    （anon・authenticated からは実行不可。適用済み：nutrition_papers_admin_functions）
