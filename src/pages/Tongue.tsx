@@ -10,10 +10,14 @@ import { PrintPreview } from '../components/PrintPreview';
 import { PatientSummary } from './Patients';
 import { NutrientLink } from './Skin';
 import { ALL_VIEWS, PointFigure, PointFigures } from '../components/acupoints';
+import { BristolIcon, PhotoGuide, TongueIllust, TongueZoneMap, zoneSummary } from '../components/tongueArt';
+import { TongueCamera } from '../components/TongueCamera';
 import {
   DEFAULT_PATTERNS, FINDINGS, FINDING_GROUPS, FINDING_MAP, MOXA_GUIDE, PHOTO_TIPS, POINTS, POINT_MAP, PRESS_GUIDE, SAFETY, SAFETY_MAP, STAFF_MOXA_NOTE,
-  SYMPTOMS, SYMPTOM_GROUPS, SYMPTOM_MAP, TONGUE_NOTE, VIEW_LABEL, defaultChosen, labelOf, suppBlocked, mergePatterns, safetyEffects, safetyFromText, scorePatterns, tongueAlerts,
+  SYMPTOMS, SYMPTOM_GROUPS, TONGUE_NOTE, VIEW_LABEL, defaultChosen, labelOf, suppBlocked, mergePatterns, safetyEffects, safetyFromText, scorePatterns, tongueAlerts,
   type PatternScore, type SafetyEffect,
+  GAS_COUNT, GAS_SIGNS, GUT_BRISTOL, GUT_COLORS, GUT_FREQ, GUT_NOTES, GUT_SIGNS, GUT_TIPS, ZONES, ZONE_MAP, ZONE_SIGNS, expandFindings, isGut, isTongueId, zoneKeys,
+  type GutOption, type ZoneId,
 } from '../data/tongue';
 import { NUTRIENT_MAP } from '../data/nutrients';
 import { bodyCandidate, coatCandidate, readColors, rgbCss } from '../lib/tongueColor';
@@ -63,9 +67,10 @@ function PhotoBox({ refId, label, className }: { refId: string | null | undefine
 }
 
 // ───────── 写真と色の読み取り ─────────
-function PhotoInput({ value, onChange, label }: { value: string | null; onChange: (v: string | null) => void; label: string }) {
+function PhotoInput({ value, onChange, label, under }: { value: string | null; onChange: (v: string | null) => void; label: string; under?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [cam, setCam] = useState(false);
   const toast = useToast();
   const { src } = usePhoto(value);
   return (
@@ -77,10 +82,13 @@ function PhotoInput({ value, onChange, label }: { value: string | null; onChange
         setBusy(true);
         try { onChange(await fileToDataUrl(f)); } catch (er) { toast((er as Error).message, 'warn'); } finally { setBusy(false); }
       }} />
+      <p className="text-[14px] font-bold text-ink">{label}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button icon={<Camera size={17} />} onClick={() => ref.current?.click()} disabled={busy}>{busy ? '読み込み中…' : value ? `${label}を撮り直す` : `${label}を撮る・選ぶ`}</Button>
+        <Button variant={value ? 'secondary' : 'primary'} icon={<Camera size={17} />} onClick={() => setCam(true)}>{value ? 'ガイドつきで撮り直す' : 'ガイドつきで撮る'}</Button>
+        <Button icon={<ImageDown size={17} />} onClick={() => ref.current?.click()} disabled={busy}>{busy ? '読み込み中…' : '写真を選ぶ'}</Button>
         {value && <Button variant="ghost" size="sm" icon={<X size={15} />} onClick={() => onChange(null)}>外す</Button>}
       </div>
+      <TongueCamera open={cam} under={under} onClose={() => setCam(false)} onShot={(d) => onChange(d)} />
       {src && !value?.startsWith('data:') && <p className="text-[12px] text-muted">保存済みの写真</p>}
     </div>
   );
@@ -171,11 +179,204 @@ function ColorSampler({ src, samples, onChange, readOnly }: { src: string; sampl
   );
 }
 
+// ───────── 所見のカード（見本の絵つき） ─────────
+function FindingCard({ id, on, onClick }: { id: string; on: boolean; onClick: () => void }) {
+  const f = FINDING_MAP[id];
+  const warn = id === 'deviated' || id === 'ulcer';
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={cx('flex flex-col items-center gap-1 rounded-xl border px-1.5 pb-2 pt-1.5 text-center transition',
+        on ? (warn ? 'border-amber-500 bg-amber-50 ring-2 ring-amber-200' : 'border-brand bg-brand-50 ring-2 ring-brand-100') : 'border-sage-200 bg-white hover:border-sage')}>
+      <TongueIllust id={id} size={50} title={`${f.plain}の見本`} />
+      <span className={cx('text-[12.5px] font-bold leading-tight', on ? (warn ? 'text-amber-900' : 'text-brand') : 'text-ink')}>{on ? '✓ ' : ''}{f.plain}</span>
+      <span className="text-[10.5px] leading-none text-muted">{f.label}</span>
+    </button>
+  );
+}
+
+// ───────── 部位ごとの様子 ─────────
+function ZonePicker({ zones, symptoms, onZones, onSymptom }: { zones: Record<string, string[]>; symptoms: string[]; onZones: (z: Record<string, string[]>) => void; onSymptom: (id: string) => void }) {
+  const [active, setActive] = useState<ZoneId>('tip');
+  const z = ZONE_MAP[active];
+  const cur = zones[active] ?? [];
+  const toggleSign = (sg: string) => {
+    const next = cur.includes(sg) ? cur.filter((x) => x !== sg) : [...cur, sg];
+    const all = { ...zones, [active]: next };
+    if (!next.length) delete all[active];
+    onZones(all);
+  };
+  return (
+    <div className="grid gap-4 sm:grid-cols-[200px_1fr]">
+      <div>
+        <TongueZoneMap zones={zones} active={active} onSelect={setActive} size={200} />
+        <p className="mt-1 text-center text-[11px] text-muted">上が舌の奥、下が舌の先</p>
+      </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-1.5">
+          {ZONES.map((x) => (
+            <button key={x.id} type="button" onClick={() => setActive(x.id)} aria-pressed={active === x.id}
+              className={cx('h-9 rounded-full border px-3 text-[13px]', active === x.id ? 'border-brand bg-brand text-white' : 'border-sage-200 bg-white text-ink')}>
+              {x.short}{(zones[x.id]?.length ?? 0) > 0 && <span className="num ml-1 opacity-80">{zones[x.id].length}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="rounded-xl border border-line bg-beige-50 px-3 py-2.5 text-[13.5px] leading-relaxed">
+          <p className="font-bold text-brand">{z.label}<span className="ml-2 text-[12px] font-normal text-muted">東洋医学では {z.organ}</span></p>
+          <p className="mt-0.5"><span className="mr-1 rounded bg-beige px-1.5 py-0.5 text-[11px] font-bold">東洋医学</span>{z.tcm}</p>
+          <p className="mt-0.5"><span className="mr-1 rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand">生理学</span>{z.physio}</p>
+        </div>
+        <div>
+          <p className="mb-1 text-[13px] font-bold text-ink">この部位に見えること</p>
+          <div className="flex flex-wrap gap-2">{z.signs.map((sg) => <Toggle key={sg} on={cur.includes(sg)} onClick={() => toggleSign(sg)}>{ZONE_SIGNS[sg]}</Toggle>)}</div>
+        </div>
+        <div>
+          <p className="mb-1 text-[13px] font-bold text-ink">聞いてみること</p>
+          <div className="flex flex-wrap gap-2">{z.ask.map((id) => <Toggle key={id} on={symptoms.includes(id)} onClick={() => onSymptom(id)}>{labelOf(id).replace(/^(お通じ|おなら|便の形|便の色)：/, '')}</Toggle>)}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ZoneResult({ zones }: { zones?: Record<string, string[]> }) {
+  const zs = zoneSummary(zones);
+  if (!zs.length) return null;
+  return (
+    <div>
+      <h4 className="mb-1.5 text-[15px] font-bold text-brand">部位ごとの様子</h4>
+      <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
+        <TongueZoneMap zones={zones ?? {}} size={150} />
+        <ul className="space-y-2">
+          {zs.map(({ zone, signs }) => (
+            <li key={zone.id} className="text-[14px]">
+              <p><b>{zone.short}</b>：{signs.join('・')}<span className="ml-1.5 text-[12px] text-muted">東洋医学では {zone.organ}</span></p>
+              <p className="text-[13px] text-muted">{zone.physio}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+// ───────── お通じ・お腹のガス ─────────
+function GutPicker({ p, symptoms, setSymptoms }: { p: Patient; symptoms: string[]; setSymptoms: (f: (prev: string[]) => string[]) => void }) {
+  const { bodyLogs } = useStore();
+  const single = (group: GutOption[], id: string) => setSymptoms((prev) => {
+    const on = prev.includes(id);
+    const rest = prev.filter((x) => !group.some((o) => o.id === x));
+    return on ? rest : [...rest, id];
+  });
+  const multi = (id: string) => setSymptoms((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  // 体調記録（直近14日）から
+  const fromLog = useMemo(() => {
+    const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+    const logs = bodyLogs.filter((l) => l.patient_id === p.id && l.date >= since);
+    if (!logs.length) return null;
+    const counts = logs.map((l) => l.bowel_count).filter((x): x is number => x != null);
+    const avg = counts.length ? counts.reduce((a, b) => a + b, 0) / counts.length : null;
+    const form = logs.find((l) => l.stool_form != null)?.stool_form ?? null;
+    const color = logs.find((l) => l.stool_color)?.stool_color ?? '';
+    const ids: string[] = [];
+    if (avg != null) ids.push(avg >= 3 ? 'g_f_many' : avg >= 0.85 ? 'g_f_daily' : avg >= 0.4 ? 'g_f_2day' : 'g_f_3day');
+    if (form) ids.push(`g_b${form}`);
+    if (color) ids.push(`g_c_${color}`);
+    return { ids, n: logs.length };
+  }, [bodyLogs, p.id]);
+  const applyLog = () => fromLog && setSymptoms((prev) => {
+    let next = [...prev];
+    for (const id of fromLog.ids) {
+      const g = [GUT_FREQ, GUT_BRISTOL, GUT_COLORS].find((gr) => gr.some((o) => o.id === id));
+      if (g) next = next.filter((x) => !g.some((o) => o.id === x));
+      next.push(id);
+    }
+    return next;
+  });
+  const sub = (t: string) => <p className="mb-1.5 mt-3 text-[14px] font-bold text-ink">{t}</p>;
+  return (
+    <div>
+      {fromLog && fromLog.ids.length > 0 && (
+        <Notice tone="info" className="mb-2">体調記録（直近14日・{fromLog.n}日分）があります。<button type="button" className="ml-1 underline" onClick={applyLog}>回数・形・色を入れる</button></Notice>
+      )}
+      {sub('お通じの回数')}
+      <div className="flex flex-wrap gap-2">{GUT_FREQ.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => single(GUT_FREQ, o.id)}>{o.label}</Toggle>)}</div>
+      {sub('便の形（いちばん多いもの）')}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {GUT_BRISTOL.map((o, i) => {
+          const on = symptoms.includes(o.id);
+          return (
+            <button key={o.id} type="button" aria-pressed={on} onClick={() => single(GUT_BRISTOL, o.id)}
+              className={cx('flex items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition', on ? 'border-brand bg-brand-50 ring-2 ring-brand-100' : 'border-sage-200 bg-white hover:border-sage')}>
+              <BristolIcon type={i + 1} size={46} />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1"><span className={cx('num grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold', o.tone === 'good' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')}>{i + 1}</span><b className={cx('text-[13px]', on ? 'text-brand' : 'text-ink')}>{o.label}</b></span>
+                <span className="block text-[11px] leading-snug text-muted">{o.sub}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {sub('便の色')}
+      <div className="flex flex-wrap gap-2">
+        {GUT_COLORS.map((o) => {
+          const on = symptoms.includes(o.id);
+          return (
+            <button key={o.id} type="button" aria-pressed={on} onClick={() => single(GUT_COLORS, o.id)}
+              className={cx('flex min-h-11 items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition', on ? (o.tone === 'alert' ? 'border-amber-500 bg-amber-50 font-bold text-amber-900' : 'border-brand bg-brand-50 font-bold text-brand ring-2 ring-brand-100') : 'border-sage-200 bg-white text-ink')}>
+              <span className="h-5 w-5 shrink-0 rounded-full border border-black/15" style={{ background: o.swatch }} />{o.label}
+            </button>
+          );
+        })}
+      </div>
+      {sub('便のこと（当てはまるものすべて）')}
+      <div className="flex flex-wrap gap-2">{GUT_SIGNS.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => multi(o.id)}>{o.label}</Toggle>)}</div>
+      {sub('おならの回数（だいたい）')}
+      <div className="flex flex-wrap gap-2">{GAS_COUNT.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => single(GAS_COUNT, o.id)}>{o.label}</Toggle>)}</div>
+      {sub('お腹のガス・おなら（当てはまるものすべて）')}
+      <div className="flex flex-wrap gap-2">{GAS_SIGNS.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => multi(o.id)}>{o.label}</Toggle>)}</div>
+    </div>
+  );
+}
+
+function GutResult({ symptoms }: { symptoms: string[] }) {
+  const sel = symptoms.filter(isGut);
+  if (!sel.length) return null;
+  const notes = GUT_NOTES.filter((n) => n.ids.some((i) => sel.includes(i)));
+  const tips = [...new Set(GUT_TIPS.filter((t) => t.ids.some((i) => sel.includes(i))).flatMap((t) => t.tips))];
+  const b = GUT_BRISTOL.findIndex((o) => sel.includes(o.id));
+  return (
+    <div>
+      <h4 className="mb-1.5 text-[15px] font-bold text-brand">お通じ・お腹のガス</h4>
+      <div className="flex flex-wrap items-center gap-2">
+        {b >= 0 && <BristolIcon type={b + 1} size={52} />}
+        {sel.map((i) => <span key={i} className="rounded-full border border-sage-200 bg-white px-2.5 py-1 text-[13px]">{labelOf(i)}</span>)}
+      </div>
+      {notes.length > 0 && (
+        <ul className="mt-2 space-y-2">
+          {notes.map((n) => (
+            <li key={n.title} className="rounded-xl border border-line px-3 py-2 text-[14px]">
+              <p className="font-bold">{n.title}</p>
+              <p><span className="mr-1 rounded bg-beige px-1.5 py-0.5 text-[11px] font-bold">東洋医学</span>{n.tcm}</p>
+              <p className="mt-0.5"><span className="mr-1 rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand">生理学</span>{n.physio}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {tips.length > 0 && (
+        <div className="mt-2 rounded-xl border border-sage-200 bg-beige-50 px-3 py-2 text-[14px]">
+          <p className="font-bold text-brand">お腹のための食事・生活</p>
+          <ul className="list-disc pl-5">{tips.map((t) => <li key={t}>{t}</li>)}</ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ───────── 入力フォーム ─────────
 const blank = (p: Patient, staff: string): TongueCheck => ({
   id: uid('tc'), created_at: '', updated_at: '', patient_id: p.id, date: todayStr(), staff,
   photo: null, photo_under: null, photo_consent: false, light: '', samples: [],
-  findings: [], symptoms: [], safety: safetyFromText(`${p.medical_history}\n${p.medications}`),
+  findings: [], zones: {}, symptoms: [], safety: safetyFromText(`${p.medical_history}\n${p.medications}`),
   patterns_override: null, comment: '', notes: '',
 });
 
@@ -191,7 +392,7 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
   const errs: string[] = [];
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date) || c.date > todayStr()) errs.push('日付を確認してください');
   if ((c.photo || c.photo_under) && !c.photo_consent) errs.push('写真を保存するには「本人の同意あり」にチェックしてください（同意がない場合は写真を外してください）');
-  if (!c.findings.length && !c.symptoms.length) errs.push('舌の所見か体の様子を、1つ以上選んでください');
+  if (!c.findings.length && !c.symptoms.length && !zoneKeys(c.zones).length) errs.push('舌の所見か体の様子を、1つ以上選んでください');
 
   const toggle = (key: 'findings' | 'symptoms' | 'safety', id: string) => setC((x) => {
     const on = x[key].includes(id);
@@ -207,7 +408,7 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
     return xs.length ? { avg: xs.reduce((a, b) => a + b, 0) / xs.length, n: xs.length } : null;
   }, [bodyLogs, p.id]);
 
-  const live = scorePatterns(patterns, c.findings, c.symptoms).slice(0, 3);
+  const live = scorePatterns(patterns, expandFindings(c.findings, c.zones), c.symptoms).slice(0, 3);
 
   const submit = async () => {
     setTouched(true);
@@ -233,11 +434,11 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
   };
 
   const section = (n: number, title: string, sub?: string) => (
-    <div className="mb-2 mt-1 flex items-baseline gap-2"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-[12px] font-bold text-white">{n}</span><h4 className="text-[16px] font-bold text-brand">{title}</h4>{sub && <span className="text-[12px] text-muted">{sub}</span>}</div>
+    <div className="mb-2 mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><span className="grid h-6 w-6 shrink-0 place-items-center self-center rounded-full bg-brand text-[12px] font-bold text-white">{n}</span><h4 className="whitespace-nowrap text-[16px] font-bold text-brand">{title}</h4>{sub && <span className="basis-full pl-8 text-[12px] text-muted sm:basis-auto sm:pl-0">{sub}</span>}</div>
   );
 
   return (
-    <Card title={initial ? `舌チェックを修正（${initial.date}）` : '舌チェック'} subtitle="写真 → 舌の所見 → 体の様子 → 持病・薬 の順に入力します" icon={<Edit3 size={18} />}>
+    <Card title={initial ? `舌チェックを修正（${initial.date}）` : '舌チェック'} subtitle="写真 → 舌の所見 → 部位 → 体の様子 → お通じ・ガス → 持病・薬 の順に入力します" icon={<Edit3 size={18} />}>
       <div className="space-y-6">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="実施日" required><TextInput type="date" value={c.date} max={todayStr()} onChange={(e) => setC((x) => ({ ...x, date: e.target.value }))} /></Field>
@@ -246,9 +447,10 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
 
         <section>
           {section(1, '写真', '任意。色の補正と前回比較に使います')}
-          <details className="mb-3 rounded-xl border border-line bg-beige-50 px-3 py-2 text-sm">
-            <summary className="cursor-pointer font-bold text-brand">きれいに撮るコツ</summary>
-            <ul className="mt-1 list-disc pl-5">{PHOTO_TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+          <details className="mb-3 rounded-xl border border-line bg-beige-50 px-3 py-2 text-sm" open={!c.photo && !c.photo_under}>
+            <summary className="cursor-pointer font-bold text-brand">撮り方の見本（○と×）</summary>
+            <div className="mt-2"><PhotoGuide compact /></div>
+            <ul className="mt-2 list-disc pl-5 text-[13px]">{PHOTO_TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
           </details>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-2">
@@ -257,7 +459,7 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
               <ColorReadout samples={c.samples} current={c.findings} onApply={(id) => { if (!c.findings.includes(id)) toggle('findings', id); }} />
             </div>
             <div className="space-y-2">
-              <PhotoInput label="舌の裏" value={c.photo_under} onChange={(v) => setC((x) => ({ ...x, photo_under: v }))} />
+              <PhotoInput label="舌の裏" under value={c.photo_under} onChange={(v) => setC((x) => ({ ...x, photo_under: v }))} />
               <PhotoBox refId={c.photo_under} label="舌の裏（静脈を見る）" />
             </div>
           </div>
@@ -273,14 +475,14 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
         </section>
 
         <section>
-          {section(2, '舌の所見', '目で見て選びます（舌の色は1つ）')}
+          {section(2, '舌の所見', '見本の絵と見比べて選びます（舌の色は1つ）')}
           <div className="space-y-3">
             {FINDING_GROUPS.map((g) => (
               <fieldset key={g}>
                 <legend className="mb-1.5 text-[14px] font-bold text-ink">{g}</legend>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                   {FINDINGS.filter((f) => f.group === g).map((f) => (
-                    <Toggle key={f.id} on={c.findings.includes(f.id)} onClick={() => toggle('findings', f.id)} sub={f.label} tone={f.id === 'deviated' || f.id === 'ulcer' ? 'warn' : 'brand'}>{f.plain}</Toggle>
+                    <FindingCard key={f.id} id={f.id} on={c.findings.includes(f.id)} onClick={() => toggle('findings', f.id)} />
                   ))}
                 </div>
               </fieldset>
@@ -289,11 +491,16 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
         </section>
 
         <section>
-          {section(3, '体の様子', '本人に聞きながら選びます')}
+          {section(3, '部位ごとの様子', '舌の場所を押して、見えたことと関係する質問を選びます')}
+          <ZonePicker zones={c.zones ?? {}} symptoms={c.symptoms} onZones={(z) => setC((x) => ({ ...x, zones: z }))} onSymptom={(id) => toggle('symptoms', id)} />
+        </section>
+
+        <section>
+          {section(4, '体の様子', '本人に聞きながら選びます')}
           {night && <Notice tone="info" className="mb-2">体調記録（直近14日・{night.n}日分）：夜に排尿で起きた回数の平均 <b className="num">{night.avg.toFixed(1)}回</b>{night.avg >= 1 && !c.symptoms.includes('s_nocturia') && <button type="button" className="ml-2 underline" onClick={() => toggle('symptoms', 's_nocturia')}>「夜、トイレに起きる」を入れる</button>}</Notice>}
           <div className="space-y-3">
             {SYMPTOM_GROUPS.map((g) => {
-              const items = SYMPTOMS.filter((s) => s.group === g && (!s.female || p.sex === 'female'));
+              const items = SYMPTOMS.filter((s) => s.group === g && !s.hidden && (!s.female || p.sex === 'female'));
               return (
                 <fieldset key={g}>
                   <legend className="mb-1.5 text-[14px] font-bold text-ink">{g}{g === '確認' && <span className="ml-2 text-[12px] font-normal text-muted">当てはまると受診の目安が出ます</span>}</legend>
@@ -305,7 +512,12 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
         </section>
 
         <section>
-          {section(4, '持病・飲んでいる薬', '食事・お灸・サプリの提案を安全に絞ります')}
+          {section(5, 'お通じ・お腹のガス', '便の回数・形・色と、おなら・ガスの様子')}
+          <GutPicker p={p} symptoms={c.symptoms} setSymptoms={(f) => setC((x) => ({ ...x, symptoms: f(x.symptoms) }))} />
+        </section>
+
+        <section>
+          {section(6, '持病・飲んでいる薬', '食事・お灸・サプリの提案を安全に絞ります')}
           {(p.medical_history || p.medications) && (
             <p className="mb-2 rounded-lg bg-stone-50 px-3 py-2 text-[13px] text-muted">患者情報：既往歴「{p.medical_history || '—'}」／服薬「{p.medications || '—'}」{fromText.length > 0 && !initial && <>（ここから {fromText.map((i) => SAFETY_MAP[i].label).join('・')} を入れました）</>}</p>
           )}
@@ -362,8 +574,8 @@ function Step({ title, icon, children, last }: { title: string; icon?: React.Rea
 function PatternFlow({ s, eff }: { s: PatternScore; eff: SafetyEffect }) {
   const pat = s.pattern;
   const { moxa, press } = plan(pat, eff);
-  const hitF = s.hits.filter((h) => FINDING_MAP[h]);
-  const hitS = s.hits.filter((h) => SYMPTOM_MAP[h]);
+  const hitF = s.hits.filter((h) => isTongueId(h));
+  const hitS = s.hits.filter((h) => !isTongueId(h));
   const ul = (xs: string[]) => <ul className="list-disc space-y-0.5 pl-5">{xs.map((x) => <li key={x}>{x}</li>)}</ul>;
   return (
     <div className="rounded-2xl border border-sage-200 bg-beige-50 p-3 sm:p-4">
@@ -412,11 +624,12 @@ function PatternFlow({ s, eff }: { s: PatternScore; eff: SafetyEffect }) {
 function ResultView({ p, check, prev, patterns }: { p: Patient; check: TongueCheck; prev?: TongueCheck; patterns: TonguePatternDef[] }) {
   const { save } = useStore();
   const toast = useToast();
-  const scores = useMemo(() => scorePatterns(patterns, check.findings, check.symptoms), [patterns, check.findings, check.symptoms]);
+  const ef = useMemo(() => expandFindings(check.findings, check.zones), [check.findings, check.zones]);
+  const scores = useMemo(() => scorePatterns(patterns, ef, check.symptoms), [patterns, ef, check.symptoms]);
   const chosenIds = check.patterns_override ?? defaultChosen(scores);
   const chosen = scores.filter((s) => chosenIds.includes(s.pattern.id));
   const eff = safetyEffects(check.safety);
-  const alerts = tongueAlerts(check.findings, check.symptoms, check.safety);
+  const alerts = tongueAlerts(ef, check.symptoms, check.safety);
   const { src } = usePhoto(check.photo);
   const [compare, setCompare] = useState(false);
   const nutrients = [...new Set(chosen.flatMap((s) => s.pattern.nutrients))] as NutrientKey[];
@@ -426,8 +639,10 @@ function ResultView({ p, check, prev, patterns }: { p: Patient; check: TongueChe
     toast('患者さんに出す見立てを変えました');
   };
 
-  const added = prev ? check.findings.filter((f) => !prev.findings.includes(f)) : [];
-  const removed = prev ? prev.findings.filter((f) => !check.findings.includes(f)) : [];
+  const cur = [...check.findings, ...zoneKeys(check.zones)];
+  const old = prev ? [...prev.findings, ...zoneKeys(prev.zones)] : [];
+  const added = prev ? cur.filter((f) => !old.includes(f)) : [];
+  const removed = prev ? old.filter((f) => !cur.includes(f)) : [];
 
   return (
     <div className="space-y-5">
@@ -462,9 +677,12 @@ function ResultView({ p, check, prev, patterns }: { p: Patient; check: TongueChe
         <div className="flex flex-wrap gap-1.5">
           {check.findings.length ? check.findings.map((f) => <span key={f} className="rounded-full border border-sage-200 bg-white px-2.5 py-1 text-[13px]">{labelOf(f)}<span className="ml-1 text-[11px] text-muted">{FINDING_MAP[f]?.label}</span></span>) : <span className="text-sm text-muted">選択なし</span>}
         </div>
-        {check.symptoms.length > 0 && <p className="mt-2 text-sm text-muted">体の様子：{check.symptoms.map(labelOf).join('・')}</p>}
+        {check.symptoms.filter((x) => !isGut(x)).length > 0 && <p className="mt-2 text-sm text-muted">体の様子：{check.symptoms.filter((x) => !isGut(x)).map(labelOf).join('・')}</p>}
         {check.safety.length > 0 && <p className="mt-1 text-sm text-amber-800">持病・薬：{check.safety.map((i) => SAFETY_MAP[i]?.label ?? i).join('・')}</p>}
       </div>
+
+      <ZoneResult zones={check.zones} />
+      <GutResult symptoms={check.symptoms} />
 
       <div>
         <h4 className="mb-1.5 text-[15px] font-bold text-brand">見立ての候補</h4>
@@ -517,11 +735,16 @@ function ResultView({ p, check, prev, patterns }: { p: Patient; check: TongueChe
 
 // ───────── 患者さん用シート（A4） ─────────
 function SheetBody({ p, check, patterns, clinic, photo, under }: { p: Patient; check: TongueCheck; patterns: TonguePatternDef[]; clinic: string; photo: string | null; under: string | null }) {
-  const scores = scorePatterns(patterns, check.findings, check.symptoms);
+  const ef = expandFindings(check.findings, check.zones);
+  const scores = scorePatterns(patterns, ef, check.symptoms);
   const ids = check.patterns_override ?? defaultChosen(scores);
   const chosen = scores.filter((s) => ids.includes(s.pattern.id));
   const eff = safetyEffects(check.safety);
-  const alerts = tongueAlerts(check.findings, check.symptoms, check.safety);
+  const alerts = tongueAlerts(ef, check.symptoms, check.safety);
+  const zs = zoneSummary(check.zones);
+  const gutNotes = GUT_NOTES.filter((n) => n.ids.some((i) => check.symptoms.includes(i)));
+  const gutTips = [...new Set(GUT_TIPS.filter((t) => t.ids.some((i) => check.symptoms.includes(i))).flatMap((t) => t.tips))];
+  const gutSel = check.symptoms.filter(isGut);
   const allMoxa = [...new Set(chosen.flatMap((s) => plan(s.pattern, eff).moxa))];
   const allPress = [...new Set(chosen.flatMap((s) => plan(s.pattern, eff).press))].filter((i) => !allMoxa.includes(i));
   const pts = [...allMoxa, ...allPress];
@@ -538,7 +761,16 @@ function SheetBody({ p, check, patterns, clinic, photo, under }: { p: Patient; c
         </div>
       )}
       <h2>今回の舌の様子</h2>
-      <p>{check.findings.length ? check.findings.map(labelOf).join('、') : '—'}</p>
+      <p>{check.findings.length ? check.findings.map(labelOf).join('、') : zs.length ? '' : '—'}</p>
+      {zs.length > 0 && <p>{zs.map((z) => `${z.zone.short}（${z.zone.organ}）：${z.signs.join('・')}`).join('　')}</p>}
+      {gutSel.length > 0 && (
+        <>
+          <h2>お通じ・お腹のガス</h2>
+          <p>{gutSel.map(labelOf).join('、')}</p>
+          {gutNotes.slice(0, 3).map((n) => <p key={n.title} style={{ margin: '0.8mm 0' }}><b>{n.title}：</b>{n.physio}</p>)}
+          {gutTips.length > 0 && <ul>{gutTips.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul>}
+        </>
+      )}
       <h2>いまの体の傾向</h2>
       {chosen.length === 0 ? <p>大きな偏りは見られません。今の生活を続けましょう。</p> : chosen.map((s) => (
         <div key={s.pattern.id} style={{ marginBottom: '3mm' }}>
@@ -605,7 +837,7 @@ function LineImageButton({ p, check, patterns }: { p: Patient; check: TongueChec
   const make = async () => {
     setBusy(true);
     try {
-      const scores = scorePatterns(patterns, check.findings, check.symptoms);
+      const scores = scorePatterns(patterns, expandFindings(check.findings, check.zones), check.symptoms);
       const ids = check.patterns_override ?? defaultChosen(scores);
       const chosen = scores.filter((s) => ids.includes(s.pattern.id));
       const eff = safetyEffects(check.safety);
@@ -622,6 +854,7 @@ function LineImageButton({ p, check, patterns }: { p: Patient; check: TongueChec
         moxa: moxa.map((i) => `${POINT_MAP[i].name}（${POINT_MAP[i].kana}）：${POINT_MAP[i].find}`).slice(0, 3),
         press: press.map((i) => `${POINT_MAP[i].name}（${POINT_MAP[i].kana}）：${POINT_MAP[i].find}`).slice(0, 2),
         life: [...new Set(chosen.flatMap((s) => s.pattern.lifestyle))].slice(0, 3),
+        gut: [...new Set(GUT_TIPS.filter((t) => t.ids.some((i) => check.symptoms.includes(i))).flatMap((t) => t.tips))].slice(0, 3),
         comment: check.comment,
         note: TONGUE_NOTE + (moxa.length ? '　お灸は「熱い」と感じたらすぐ外してください。' : ''),
       });
@@ -689,7 +922,7 @@ function TongueBody({ p, patterns }: { p: Patient; patterns: TonguePatternDef[] 
         <Card title="記録の一覧">
           <ul className="divide-y divide-line">
             {checks.map((c) => {
-              const top = scorePatterns(patterns, c.findings, c.symptoms)[0];
+              const top = scorePatterns(patterns, expandFindings(c.findings, c.zones), c.symptoms)[0];
               return (
                 <li key={c.id}>
                   <button type="button" onClick={() => setSelId(c.id)} className={cx('flex w-full flex-wrap items-center justify-between gap-2 px-2 py-2.5 text-left hover:bg-brand-50', sel?.id === c.id && 'bg-brand-50')}>
@@ -710,26 +943,63 @@ function TongueBody({ p, patterns }: { p: Patient; patterns: TonguePatternDef[] 
 function GuideTab({ patterns }: { patterns: TonguePatternDef[] }) {
   return (
     <div className="space-y-5">
-      <Notice tone="info">舌の見え方を、東洋医学の見方と生理学（基礎医学）の見方で並べています。院内の勉強・説明の準備に使えます。</Notice>
+      <Notice tone="info">舌の見え方を、東洋医学の見方と生理学（基礎医学）の見方で並べています。絵は見分けるための見本で、実際の色は照明やカメラで変わります。</Notice>
+      <Card title="撮り方の見本"><PhotoGuide /></Card>
+      <Card title="舌の部位">
+        <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
+          <TongueZoneMap zones={{}} size={180} />
+          <ul className="divide-y divide-line">
+            {ZONES.map((z) => (
+              <li key={z.id} className="py-2 text-[14px]">
+                <p className="font-bold">{z.label}<span className="ml-2 text-[12px] font-normal text-muted">東洋医学では {z.organ}</span></p>
+                <p><span className="mr-1 rounded bg-beige px-1.5 py-0.5 text-[11px] font-bold">東洋医学</span>{z.tcm}</p>
+                <p className="mt-0.5"><span className="mr-1 rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand">生理学</span>{z.physio}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Card>
       {FINDING_GROUPS.map((g) => (
         <Card key={g} title={g}>
           <ul className="divide-y divide-line">
             {FINDINGS.filter((f) => f.group === g).map((f) => {
               const rel = patterns.filter((p) => p.triggers[f.id]);
               return (
-                <li key={f.id} className="py-2.5">
+                <li key={f.id} className="flex gap-3 py-2.5">
+                  <TongueIllust id={f.id} size={60} title={`${f.plain}の見本`} />
+                  <div className="min-w-0 flex-1">
                   <p className="font-bold text-ink">{f.plain}<span className="ml-2 text-[13px] font-normal text-muted">{f.label}</span></p>
                   <div className="mt-1 grid gap-1.5 text-[14px] sm:grid-cols-2">
                     <p><span className="mr-1 rounded bg-beige px-1.5 py-0.5 text-[11px] font-bold text-ink">東洋医学</span>{f.tcm}</p>
                     <p><span className="mr-1 rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand">生理学</span>{f.physio}</p>
                   </div>
                   {rel.length > 0 && <p className="mt-1 text-[12px] text-muted">関係する見立て：{rel.map((p) => p.name).join('・')}</p>}
+                  </div>
                 </li>
               );
             })}
           </ul>
         </Card>
       ))}
+      <Card title="便の形（ブリストル便形状スケール）とお腹のガス">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {GUT_BRISTOL.map((o, i) => (
+            <div key={o.id} className="flex items-center gap-2 rounded-xl border border-line px-2 py-1.5">
+              <BristolIcon type={i + 1} size={46} />
+              <span className="text-[13px]"><b>{i + 1} {o.label}</b><span className="block text-[11px] text-muted">{o.sub}</span></span>
+            </div>
+          ))}
+        </div>
+        <ul className="mt-3 divide-y divide-line">
+          {GUT_NOTES.map((n) => (
+            <li key={n.title} className="py-2 text-[14px]">
+              <p className="font-bold">{n.title}</p>
+              <p><span className="mr-1 rounded bg-beige px-1.5 py-0.5 text-[11px] font-bold">東洋医学</span>{n.tcm}</p>
+              <p className="mt-0.5"><span className="mr-1 rounded bg-brand-50 px-1.5 py-0.5 text-[11px] font-bold text-brand">生理学</span>{n.physio}</p>
+            </li>
+          ))}
+        </ul>
+      </Card>
       <Card title="見立ての一覧">
         <ul className="divide-y divide-line">
           {patterns.map((p) => (
@@ -834,7 +1104,9 @@ function PatternEditor({ open, value, onClose, onSave }: { open: boolean; value:
           <p className="mb-1 text-sm font-medium text-ink">この見立てにつながる所見・体の様子</p>
           <p className="mb-2 text-[12px] text-muted">押すたびに 1 → 2 → 3 → 外す と変わります（数字が大きいほど強く関係）。</p>
           {FINDING_GROUPS.map((g) => <div key={g} className="mb-2"><p className="mb-1 text-[12px] font-bold text-muted">{g}</p><div className="flex flex-wrap gap-1.5">{FINDINGS.filter((f) => f.group === g && !f.normal).map((f) => trig(f.id, f.plain))}</div></div>)}
-          {SYMPTOM_GROUPS.filter((g) => g !== '確認').map((g) => <div key={g} className="mb-2"><p className="mb-1 text-[12px] font-bold text-muted">{g}</p><div className="flex flex-wrap gap-1.5">{SYMPTOMS.filter((s) => s.group === g).map((s) => trig(s.id, s.label))}</div></div>)}
+          {ZONES.map((z) => <div key={z.id} className="mb-2"><p className="mb-1 text-[12px] font-bold text-muted">部位：{z.short}</p><div className="flex flex-wrap gap-1.5">{z.signs.map((sg) => trig(`${z.id}:${sg}`, ZONE_SIGNS[sg]))}</div></div>)}
+          {SYMPTOM_GROUPS.filter((g) => g !== '確認').map((g) => <div key={g} className="mb-2"><p className="mb-1 text-[12px] font-bold text-muted">{g}</p><div className="flex flex-wrap gap-1.5">{SYMPTOMS.filter((s) => s.group === g && !s.hidden).map((s) => trig(s.id, s.label))}</div></div>)}
+          {([['お通じ', [...GUT_FREQ, ...GUT_BRISTOL, ...GUT_SIGNS]], ['おなら・ガス', [...GAS_COUNT, ...GAS_SIGNS]]] as const).map(([g, xs]) => <div key={g} className="mb-2"><p className="mb-1 text-[12px] font-bold text-muted">{g}</p><div className="flex flex-wrap gap-1.5">{xs.map((o) => trig(o.id, labelOf(o.id)))}</div></div>)}
         </div>
       </div>
     </Modal>

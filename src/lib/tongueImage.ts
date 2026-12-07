@@ -9,6 +9,7 @@ export interface LineImageInput {
   moxa: string[];
   press: string[];
   life: string[];
+  gut?: string[];
   comment: string;
   note: string;
 }
@@ -108,6 +109,7 @@ export async function makeLineImage(d: LineImageInput): Promise<Blob> {
     section('ご自宅でのセルフお灸', d.moxa);
     section('ツボ押し', d.press);
     section('生活', d.life);
+    section('お腹のために', d.gut ?? []);
     if (d.comment.trim()) {
       ctx.font = `400 30px ${FONT}`;
       const lines = wrap(ctx, d.comment.trim(), W - PAD * 2 - 60);

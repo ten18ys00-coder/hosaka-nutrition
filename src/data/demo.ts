@@ -237,7 +237,8 @@ export const DEMO_CYCLE_PROFILES: CycleProfile[] = [
 const tongueBase = { photo: null, photo_under: null, photo_consent: false, light: '', samples: [], patterns_override: null, comment: '', notes: '' };
 export const DEMO_TONGUE_CHECKS: TongueCheck[] = [
   { ...base, ...tongueBase, id: 'tc-demo-1a', patient_id: 'pt-demo-1', date: '2026-11-20', staff: '保坂',
-    findings: ['c_pale', 'teeth', 'swollen', 'coat_wet'], symptoms: ['s_cold_limbs', 's_edema_legs', 's_nocturia', 's_fatigue'], safety: [],
+    findings: ['c_pale', 'teeth', 'swollen', 'coat_wet'], zones: { side: ['teeth'], root: ['wet', 'thick'] },
+    symptoms: ['s_cold_limbs', 's_edema_legs', 's_nocturia', 's_fatigue', 's_lowback', 'g_f_daily', 'g_b5', 'g_c_brown', 'g_gas_normal', 'g_bloat_evening'], safety: [],
     comment: '冷えとむくみの流れを、ふくらはぎから変えていきましょう。', notes: '夜間に2回トイレ。夕方の脚のむくみを自覚。' },
   { ...base, ...tongueBase, id: 'tc-demo-3a', patient_id: 'pt-demo-3', date: '2026-12-01', staff: '保坂',
     findings: ['c_purple', 'teeth', 'vein_dilated', 'coat_normal'], symptoms: ['s_cold_limbs', 's_edema_legs', 's_nocturia', 's_sitting'], safety: ['h_htn', 'm_bp'],

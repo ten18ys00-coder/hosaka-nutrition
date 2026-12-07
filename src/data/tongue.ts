@@ -56,7 +56,7 @@ export const FINDING_MAP: Record<string, TongueFinding> = Object.fromEntries(FIN
 export const FINDING_GROUPS: FindingGroup[] = ['舌の色', '舌の形', '苔', '舌の裏', '動き・その他'];
 
 // ───────── 体の様子（問診） ─────────
-export interface TongueSymptom { id: string; group: string; label: string; female?: boolean }
+export interface TongueSymptom { id: string; group: string; label: string; female?: boolean; hidden?: boolean }
 export const SYMPTOMS: TongueSymptom[] = [
   { id: 's_cold_limbs', group: '冷え・むくみ・尿', label: '手足が冷える' },
   { id: 's_cold_belly', group: '冷え・むくみ・尿', label: 'お腹・腰が冷える' },
@@ -64,11 +64,12 @@ export const SYMPTOMS: TongueSymptom[] = [
   { id: 's_edema_face', group: '冷え・むくみ・尿', label: '朝、顔やまぶたがむくむ' },
   { id: 's_nocturia', group: '冷え・むくみ・尿', label: '夜、トイレに起きる' },
   { id: 's_frequency', group: '冷え・むくみ・尿', label: '日中、トイレが近い' },
+  { id: 's_lowback', group: '冷え・むくみ・尿', label: '腰がだるい・重い' },
   { id: 's_fatigue', group: '疲れ・胃腸', label: '疲れやすい・だるい' },
   { id: 's_sleepy_meal', group: '疲れ・胃腸', label: '食後に眠くなる' },
   { id: 's_appetite', group: '疲れ・胃腸', label: '食欲がない・胃もたれ' },
-  { id: 's_loose', group: '疲れ・胃腸', label: '便がゆるい' },
-  { id: 's_constipation', group: '疲れ・胃腸', label: '便秘' },
+  { id: 's_loose', group: '疲れ・胃腸', label: '便がゆるい', hidden: true },
+  { id: 's_constipation', group: '疲れ・胃腸', label: '便秘', hidden: true },
   { id: 's_heavy', group: '疲れ・胃腸', label: '体が重だるい' },
   { id: 's_dizzy', group: '血・巡り', label: '立ちくらみ・めまい' },
   { id: 's_pale_face', group: '血・巡り', label: '顔色が悪い・くすみ' },
@@ -91,6 +92,125 @@ export const SYMPTOMS: TongueSymptom[] = [
 ];
 export const SYMPTOM_MAP: Record<string, TongueSymptom> = Object.fromEntries(SYMPTOMS.map((s) => [s.id, s]));
 export const SYMPTOM_GROUPS = ['冷え・むくみ・尿', '疲れ・胃腸', '血・巡り', '熱・乾き', 'こころ・睡眠', '確認'];
+
+// ───────── お通じ・お腹のガス（便は形・色・回数まで細かく） ─────────
+export interface GutOption { id: string; label: string; sub?: string; swatch?: string; tone?: 'good' | 'warn' | 'alert' }
+export const GUT_FREQ: GutOption[] = [
+  { id: 'g_f_many', label: '1日3回以上' },
+  { id: 'g_f_daily', label: '1日1〜2回' },
+  { id: 'g_f_2day', label: '2日に1回くらい' },
+  { id: 'g_f_3day', label: '3日以上出ないことがある' },
+];
+export const GUT_BRISTOL: GutOption[] = [
+  { id: 'g_b1', label: 'コロコロ', sub: '硬くてコロコロ（うさぎのふんのよう）', tone: 'warn' },
+  { id: 'g_b2', label: '硬い', sub: '短く固まった硬い便', tone: 'warn' },
+  { id: 'g_b3', label: 'やや硬い', sub: '表面にひび割れがある', tone: 'good' },
+  { id: 'g_b4', label: 'ふつう', sub: 'バナナのようになめらか', tone: 'good' },
+  { id: 'g_b5', label: 'やや軟らかい', sub: '半分固まったやわらかい便', tone: 'good' },
+  { id: 'g_b6', label: '泥のよう', sub: '形がなく、泥のよう', tone: 'warn' },
+  { id: 'g_b7', label: '水のよう', sub: '水のような便', tone: 'warn' },
+];
+export const GUT_COLORS: GutOption[] = [
+  { id: 'g_c_brown', label: '茶色・黄土色', swatch: '#8a5a2b', tone: 'good' },
+  { id: 'g_c_yellow', label: '黄色っぽい', swatch: '#c9a227' },
+  { id: 'g_c_green', label: '緑っぽい', swatch: '#5f7f3a' },
+  { id: 'g_c_black', label: '黒っぽい（タール状）', swatch: '#1f1f1f', tone: 'alert' },
+  { id: 'g_c_red', label: '赤い・血が混じる', swatch: '#a3262a', tone: 'alert' },
+  { id: 'g_c_white', label: '白っぽい・灰色', swatch: '#d8d4cb', tone: 'alert' },
+];
+export const GUT_SIGNS: GutOption[] = [
+  { id: 'g_strain', label: 'いきまないと出ない' },
+  { id: 'g_incomplete', label: '出しきれない（残便感）' },
+  { id: 'g_undigested', label: '食べた物の形が残る' },
+  { id: 'g_mucus', label: 'ねばねば・粘液が混じる' },
+  { id: 'g_sticky', label: '便器にこびりつく' },
+  { id: 'g_smell', label: '便のにおいが強い' },
+  { id: 'g_alternate', label: '下痢と便秘をくり返す' },
+  { id: 'g_morning', label: '朝起きてすぐ下痢をする' },
+];
+export const GAS_COUNT: GutOption[] = [
+  { id: 'g_gas_few', label: 'ほとんど出ない' },
+  { id: 'g_gas_normal', label: '1日10回くらいまで' },
+  { id: 'g_gas_more', label: '1日10〜30回くらい' },
+  { id: 'g_gas_many', label: 'もっと多い・とても気になる' },
+];
+export const GAS_SIGNS: GutOption[] = [
+  { id: 'g_bloat', label: 'お腹がガスで張る（ガスっ腹）' },
+  { id: 'g_bloat_meal', label: '食後に張る' },
+  { id: 'g_bloat_stress', label: '緊張・ストレスで張る' },
+  { id: 'g_bloat_evening', label: '夕方になるほど張る' },
+  { id: 'g_gas_smell', label: 'おならのにおいが強い' },
+  { id: 'g_burp', label: 'げっぷが多い' },
+  { id: 'g_gurgle', label: 'お腹がゴロゴロ鳴る' },
+];
+/** 1つだけ選ぶグループ（回数・形・色・おならの回数） */
+export const GUT_SINGLE: GutOption[][] = [GUT_FREQ, GUT_BRISTOL, GUT_COLORS, GAS_COUNT];
+export const GUT_ALL: GutOption[] = [...GUT_FREQ, ...GUT_BRISTOL, ...GUT_COLORS, ...GUT_SIGNS, ...GAS_COUNT, ...GAS_SIGNS];
+export const isGut = (id: string) => id.startsWith('g_');
+export function gutLabel(id: string): string {
+  if (GUT_BRISTOL.some((o) => o.id === id)) return `便の形：${GUT_BRISTOL.find((o) => o.id === id)!.label}（${id.slice(3)}型）`;
+  if (GUT_COLORS.some((o) => o.id === id)) return `便の色：${GUT_COLORS.find((o) => o.id === id)!.label}`;
+  if (GUT_FREQ.some((o) => o.id === id)) return `お通じ：${GUT_FREQ.find((o) => o.id === id)!.label}`;
+  if (GAS_COUNT.some((o) => o.id === id)) return `おなら：${GAS_COUNT.find((o) => o.id === id)!.label}`;
+  return GUT_ALL.find((o) => o.id === id)?.label ?? id;
+}
+
+/** お腹の様子を、東洋医学と生理学で見ると（当てはまるものだけ表示） */
+export const GUT_NOTES: { ids: string[]; title: string; tcm: string; physio: string }[] = [
+  { ids: ['g_b1', 'g_b2'], title: '硬い便・コロコロ便', tcm: '腸を潤す力の不足（陰虚・血虚）や、こもった熱で腸が乾くと考える。', physio: '便が腸に長くとどまるほど水分が吸収され、硬くなる。水分・食物繊維の不足、運動不足、腸の動きの低下で起きやすい。' },
+  { ids: ['g_b6', 'g_b7'], title: 'ゆるい便・水のような便', tcm: '脾（消化の力）が弱く、水をさばけない「湿」の状態と考える。冷えで悪化する。', physio: '腸を通る時間が短いと、水分が吸収しきれずにゆるくなる。冷たい物・脂っこい物・アルコール・食べすぎ、緊張でも起きやすい。' },
+  { ids: ['g_f_3day', 'g_strain', 'g_incomplete'], title: '便秘・いきまないと出ない・出しきれない', tcm: '気の巡りの滞り（気滞）、押し出す力の不足（気虚）、腸の乾き（陰虚・熱）に分けて考える。', physio: '排便には、腸の動きに加えて腹圧と骨盤底筋の働き、トイレでの姿勢がかかわる。足台で膝を上げて少し前かがみになると、直腸と肛門の角度がまっすぐに近づき、出しやすくなる。' },
+  { ids: ['g_morning'], title: '朝起きてすぐの下痢', tcm: '「五更泻（ごこうしゃ）」と呼び、腎の温める力（腎陽）の不足と考える。', physio: '起きて動き出すことや朝食で大腸が強く動く反射（胃結腸反射）に、お腹・腰の冷えが重なると起きやすい。' },
+  { ids: ['g_undigested'], title: '食べた物の形が残る', tcm: '脾の力が弱く、食べた物を消化しきれないと考える。', physio: '噛む回数が少ない、消化液が少ない、腸を通る時間が短いと、形が残りやすい。' },
+  { ids: ['g_mucus', 'g_sticky', 'g_smell'], title: 'ねばねば・こびりつく・においが強い', tcm: '胃腸に「湿」や「湿熱」がたまっていると考える。', physio: '脂質・たんぱく質・アルコールが多い食事や、便が長く腸にとどまると、腸内細菌がつくるにおいの物質（硫化水素など）が増える。脂質の消化が追いつかないと、便がこびりつきやすい。' },
+  { ids: ['g_alternate', 'g_bloat_stress'], title: '下痢と便秘のくり返し・ストレスで張る', tcm: 'ストレスで肝の気が滞り、脾（胃腸）の働きを乱す「肝脾不和」と考える。', physio: '腸の動きは自律神経の影響を強く受ける（脳腸相関）。緊張が続くと、動きすぎと止まりすぎをくり返しやすい。' },
+  { ids: ['g_bloat', 'g_bloat_meal', 'g_bloat_evening', 'g_gas_more', 'g_gas_many', 'g_gurgle', 'g_burp'], title: 'ガスっ腹・おならが多い・げっぷ', tcm: '気の巡りの滞り（気滞）や、消化の力の不足（脾虚）でガスがたまると考える。', physio: 'お腹のガスは、飲み込んだ空気と、腸内細菌が食物繊維や糖を発酵させてできるガス。早食い・炭酸・ガム・食いしばり・緊張で空気を飲み込みやすい。おならの回数は人によって大きく違うので、回数より「張って苦しい」「急に増えた」を目安にする。' },
+  { ids: ['g_gas_smell'], title: 'おならのにおいが強い', tcm: '胃腸の湿熱、食べすぎ（食滞）と考える。', physio: 'においの元は、腸内細菌がたんぱく質を分解してできる硫化水素やインドールなど。肉や脂質に偏った食事、便が長く腸にとどまると強くなる。' },
+];
+
+/** お腹のための食事・生活（当てはまるものだけ） */
+export const GUT_TIPS: { ids: string[]; tips: string[] }[] = [
+  { ids: ['g_b1', 'g_b2', 'g_f_3day', 'g_strain', 'g_incomplete'], tips: ['水分をこまめに（飲み水で1日1.2Lが目安）', '海藻・オクラ・大麦（もち麦）・果物など、水に溶ける食物繊維を', '朝食をとって腸を動かし、毎朝同じ時間にトイレに座る', 'トイレでは足台で膝を上げ、少し前かがみに'] },
+  { ids: ['g_b6', 'g_b7', 'g_morning', 'g_undigested'], tips: ['冷たい飲食・脂っこい物・アルコールを控える', '温かい汁物で、よく噛んで食べる', 'お腹と腰を冷やさない（腹巻き・湯船）'] },
+  { ids: ['g_bloat', 'g_bloat_meal', 'g_bloat_evening', 'g_gas_more', 'g_gas_many', 'g_burp', 'g_gurgle'], tips: ['早食いをやめ、よく噛む（空気を飲み込まない）', '炭酸・ガム・ストローを控える', '豆・いも・玉ねぎ・キャベツ・乳製品・人工甘味料など、ガスの出やすい食品を一時的に減らし、どれで増えるかを確かめる', '食後に10分ほど歩く・お腹を「の」の字にさする'] },
+  { ids: ['g_smell', 'g_gas_smell', 'g_mucus', 'g_sticky'], tips: ['肉・脂っこい物に偏らず、野菜・海藻・きのこ・発酵食品（みそ・納豆・ヨーグルト）を', 'アルコールを控える', '便をためない'] },
+  { ids: ['g_alternate', 'g_bloat_stress'], tips: ['ゆっくり吐く呼吸で緊張をゆるめる', '食事と睡眠の時間をなるべく一定に'] },
+];
+
+// ───────── 舌の部位（部位ごとの様子と、聞いてみること） ─────────
+export type ZoneId = 'tip' | 'side' | 'center' | 'root';
+export const ZONE_SIGNS: Record<string, string> = {
+  red: '赤い', pale: '白っぽい', purple: '紫や黒っぽい点', dots: '赤いぶつぶつ', thick: '苔が厚い', yellow: '苔が黄色い',
+  greasy: '苔がべったり', peeled: '苔がない・はげている', cracks: 'ひび割れ', teeth: '歯のあと', wet: '水っぽく濡れている',
+};
+export interface TongueZone { id: ZoneId; label: string; short: string; organ: string; tcm: string; physio: string; signs: string[]; ask: string[] }
+export const ZONES: TongueZone[] = [
+  { id: 'tip', label: '舌の先（舌尖）', short: '舌の先', organ: '心・肺（上焦）', tcm: '心と肺の状態が表れるとされる。赤いときは、気疲れ・睡眠不足・こもった熱を考える。', physio: '舌の先は細い血管が多く、睡眠不足・緊張・炎症で赤みや乳頭のぶつぶつが目立ちやすい。', signs: ['red', 'pale', 'dots', 'purple', 'peeled'], ask: ['s_insomnia', 's_irritable', 's_hot', 's_dry_mouth', 's_breath'] },
+  { id: 'side', label: '舌の縁（舌辺）', short: '舌の縁', organ: '肝・胆', tcm: '肝と胆の状態が表れるとされる。赤いときはストレス・気の滞り、紫の点は血の滞りを考える。', physio: '舌の縁は歯に触れるので、むくみ（歯のあと）、食いしばり・舌を歯に押し付けるくせ、こすれによる赤みが表れやすい。', signs: ['red', 'teeth', 'purple', 'dots'], ask: ['s_irritable', 's_stiff', 's_clench', 's_insomnia', 's_period_clots'] },
+  { id: 'center', label: '舌の真ん中（舌中）', short: '舌の真ん中', organ: '脾・胃（中焦）', tcm: '脾と胃（消化の力）の状態が表れるとされる。苔の厚さや色で、胃腸の湿や熱を見る。', physio: '食べ物・唾液・口の乾燥の影響を受けやすく、胃腸の調子や食べ方で苔が変わる。ひび割れは乾燥や唾液の不足で目立つ。', signs: ['thick', 'yellow', 'greasy', 'peeled', 'cracks', 'red'], ask: ['s_appetite', 's_sleepy_meal', 'g_bloat', 'g_burp', 's_bad_breath', 's_heavy'] },
+  { id: 'root', label: '舌の奥（舌根）', short: '舌の奥', organ: '腎・膀胱・腸（下焦）', tcm: '腎・膀胱・腸の状態が表れるとされる。苔が厚く湿っていれば下焦の湿、黄色ければ湿熱を考える。', physio: '舌の奥は動きでこすれにくく、ふつうでも苔がやや厚い。口呼吸・鼻の奥から垂れる鼻水・腸の調子で、さらに厚くなりやすい。', signs: ['thick', 'yellow', 'greasy', 'wet', 'peeled'], ask: ['s_nocturia', 's_cold_belly', 's_lowback', 's_edema_legs', 'g_gas_smell'] },
+];
+export const ZONE_MAP: Record<string, TongueZone> = Object.fromEntries(ZONES.map((z) => [z.id, z]));
+
+/** 部位ごとの様子 → 全体の所見に読み替える */
+const ZONE_TO_FINDING: Record<string, string> = {
+  'tip:red': 'tip_red', 'tip:dots': 'dots', 'tip:pale': 'c_pale', 'tip:purple': 'spots', 'tip:peeled': 'coat_peeled',
+  'side:red': 'side_red', 'side:teeth': 'teeth', 'side:purple': 'spots', 'side:dots': 'dots',
+  'center:thick': 'coat_thick', 'center:yellow': 'coat_yellow', 'center:greasy': 'coat_greasy', 'center:peeled': 'coat_peeled', 'center:cracks': 'cracks',
+  'root:yellow': 'coat_yellow', 'root:greasy': 'coat_greasy', 'root:wet': 'coat_wet', 'root:peeled': 'coat_peeled',
+};
+export function zoneKeys(zones: Record<string, string[]> | undefined): string[] {
+  return Object.entries(zones ?? {}).flatMap(([z, xs]) => xs.map((x) => `${z}:${x}`));
+}
+/** 見立ての点数に使う「舌の所見」：選んだ所見 + 部位から読み替えた所見 + 部位そのもの */
+export function expandFindings(findings: string[], zones: Record<string, string[]> | undefined): string[] {
+  const keys = zoneKeys(zones);
+  return [...new Set([...findings, ...keys.map((k) => ZONE_TO_FINDING[k]).filter(Boolean), ...keys])];
+}
+export function zoneLabel(key: string): string {
+  const [z, s] = key.split(':');
+  return `${ZONE_MAP[z]?.short ?? z}：${ZONE_SIGNS[s] ?? s}`;
+}
 
 // ───────── 持病・飲んでいる薬・状態（提案を安全に絞るため） ─────────
 export interface SafetyItem { id: string; group: '持病・体の状態' | '飲んでいる薬'; label: string; keywords: string[] }
@@ -211,7 +331,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['shozan', 'taikei', 'yusen'],
     supplements: [{ name: 'アルギニン（またはシトルリン）', why: '血管を広げる一酸化窒素（NO）の材料。手足の血流を保つ。', caution: '血圧の薬・狭心症の薬（ニトロ）・ED治療薬を飲んでいる人は、血圧が下がりすぎることがあるため、使う前に医師・薬剤師に確認。' }],
     nutrients: ['k', 'mg', 'fe', 'protein'],
-    triggers: { teeth: 3, swollen: 3, c_pale: 2, coat_wet: 2, vein_dilated: 1, s_cold_limbs: 2, s_cold_belly: 2, s_edema_legs: 3, s_edema_face: 2, s_nocturia: 3, s_frequency: 1, s_heavy: 1 },
+    triggers: { teeth: 3, swollen: 3, c_pale: 2, coat_wet: 2, vein_dilated: 1, 'root:wet': 2, 'root:thick': 1, s_cold_limbs: 2, s_cold_belly: 2, s_edema_legs: 3, s_edema_face: 2, s_nocturia: 3, s_frequency: 1, s_heavy: 1, s_lowback: 2, g_morning: 3, g_b6: 1, g_b7: 1 },
   }),
   P({
     id: 'qi_def', name: '疲れやすい・胃腸が弱いタイプ', tcm_name: '気虚・脾虚', summary: '食べた物からエネルギーをつくる力が弱い',
@@ -234,7 +354,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['ashisanri', 'inryosen'],
     supplements: [{ name: 'プロテイン（食事でたんぱく質が足りない場合）', why: '筋肉・血液・むくみにくい体の材料。', caution: '腎臓の病気がある人は、たんぱく質の量を医師に確認。' }],
     nutrients: ['protein', 'vitB1', 'vitB2', 'fe'],
-    triggers: { teeth: 2, swollen: 2, c_pale: 2, tremor: 1, s_fatigue: 3, s_sleepy_meal: 3, s_appetite: 2, s_loose: 2, s_heavy: 1 },
+    triggers: { teeth: 2, swollen: 2, c_pale: 2, tremor: 1, s_fatigue: 3, s_sleepy_meal: 3, s_appetite: 2, s_loose: 2, s_heavy: 1, g_b6: 2, g_b7: 2, g_undigested: 3, g_strain: 2, g_bloat_meal: 2, g_gurgle: 1, g_f_many: 1 },
   }),
   P({
     id: 'blood_def', name: '血が足りないタイプ（貧血ぎみ）', tcm_name: '血虚', summary: '体に栄養と潤いを運ぶ「血」が不足しやすい',
@@ -257,7 +377,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['sanyinko', 'kekkai'],
     supplements: [{ name: '鉄（ヘム鉄など）', why: '赤血球（ヘモグロビン）の材料。', caution: '血液検査で不足を確かめてからが安心。とりすぎると胃腸の不調や鉄の過剰につながる。' }],
     nutrients: ['fe', 'vitB12', 'folate', 'protein', 'vitC'],
-    triggers: { c_pale: 3, thin: 3, coat_none: 2, cracks: 1, coat_peeled: 1, s_dizzy: 3, s_pale_face: 2, s_nails: 2, s_period_heavy: 3, s_fatigue: 1, s_insomnia: 1 },
+    triggers: { c_pale: 3, thin: 3, coat_none: 2, cracks: 1, coat_peeled: 1, 'tip:pale': 1, s_dizzy: 3, s_pale_face: 2, s_nails: 2, s_period_heavy: 3, s_fatigue: 1, s_insomnia: 1, g_b1: 1 },
   }),
   P({
     id: 'stagnant_blood', name: '巡りが滞るタイプ（うっ血）', tcm_name: '瘀血', summary: '血の流れがよどみやすい',
@@ -279,7 +399,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['gokoku', 'taisho', 'shozan'],
     supplements: [{ name: 'EPA・DHA（魚の油）', why: '血液の流れやすさにかかわる。', caution: '血液をさらさらにする薬を飲んでいる人は、出血しやすくなることがあるため、医師・薬剤師に確認。' }],
     nutrients: ['vitE'],
-    triggers: { c_purple: 3, spots: 3, vein_dilated: 3, vein_dark: 3, s_stiff: 2, s_period_clots: 3, s_sitting: 2, s_cold_limbs: 1 },
+    triggers: { c_purple: 3, spots: 3, vein_dilated: 3, vein_dark: 3, 'side:purple': 1, s_stiff: 2, s_period_clots: 3, s_sitting: 2, s_cold_limbs: 1 },
   }),
   P({
     id: 'heat', name: '熱がこもるタイプ', tcm_name: '実熱・胃熱', summary: '体に余分な熱がこもりやすい',
@@ -303,7 +423,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['gokoku', 'kyokuchi', 'taisho'],
     supplements: [],
     nutrients: ['fiber', 'vitC'],
-    triggers: { c_red: 3, c_crimson: 2, coat_yellow: 3, dots: 2, tip_red: 1, coat_dry: 1, s_hot: 2, s_constipation: 2, s_dry_mouth: 1, s_bad_breath: 2, s_irritable: 1 },
+    triggers: { c_red: 3, c_crimson: 2, coat_yellow: 3, dots: 2, tip_red: 1, coat_dry: 1, 'center:yellow': 1, s_hot: 2, s_constipation: 2, s_dry_mouth: 1, s_bad_breath: 2, s_irritable: 1, g_b1: 2, g_b2: 2, g_f_3day: 2, g_smell: 2, g_gas_smell: 2 },
   }),
   P({
     id: 'yin_def', name: '潤いが足りないタイプ（乾き）', tcm_name: '陰虚', summary: '体を潤し、冷ます力が足りない',
@@ -326,7 +446,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['taikei', 'shokai', 'sanyinko'],
     supplements: [],
     nutrients: [],
-    triggers: { c_red: 2, c_crimson: 2, cracks: 3, coat_none: 3, coat_peeled: 2, coat_dry: 3, thin: 2, s_night_sweat: 3, s_hot: 2, s_dry_mouth: 3, s_insomnia: 2 },
+    triggers: { c_red: 2, c_crimson: 2, cracks: 3, coat_none: 3, coat_peeled: 2, coat_dry: 3, thin: 2, 'center:cracks': 1, s_night_sweat: 3, s_hot: 2, s_dry_mouth: 3, s_insomnia: 2, g_b1: 2, g_b2: 1 },
   }),
   P({
     id: 'damp', name: '胃腸に湿がたまるタイプ（べたつき）', tcm_name: '痰湿・湿熱', summary: '余分な水分や脂が胃腸にたまりやすい',
@@ -349,7 +469,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['inryosen', 'horyu'],
     supplements: [],
     nutrients: ['fiber'],
-    triggers: { coat_thick: 3, coat_greasy: 3, coat_yellow: 1, swollen: 1, s_heavy: 2, s_appetite: 2, s_loose: 2, s_bad_breath: 2, s_sleepy_meal: 1 },
+    triggers: { coat_thick: 3, coat_greasy: 3, coat_yellow: 1, swollen: 1, 'root:thick': 2, 'root:greasy': 2, 'root:yellow': 2, s_heavy: 2, s_appetite: 2, s_loose: 2, s_bad_breath: 2, s_sleepy_meal: 1, g_mucus: 3, g_sticky: 3, g_incomplete: 2, g_smell: 1, g_gas_smell: 1, g_b6: 2, g_bloat: 1, g_gas_many: 1 },
   }),
   P({
     id: 'qi_stag', name: 'ストレスで張るタイプ', tcm_name: '気滞・肝気うっ結', summary: '気の巡りが滞り、張りや緊張が出やすい',
@@ -371,7 +491,7 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['naikan', 'shinmon', 'gokoku', 'taisho'],
     supplements: [],
     nutrients: ['mg'],
-    triggers: { side_red: 3, tip_red: 2, teeth: 1, c_red: 1, s_irritable: 3, s_stiff: 2, s_insomnia: 2, s_clench: 3, s_period_clots: 1 },
+    triggers: { side_red: 3, tip_red: 2, teeth: 1, c_red: 1, s_irritable: 3, s_stiff: 2, s_insomnia: 2, s_clench: 3, s_period_clots: 1, g_alternate: 3, g_bloat: 2, g_bloat_stress: 3, g_bloat_evening: 2, g_burp: 2, g_gas_more: 1, g_gas_many: 2, g_incomplete: 1 },
   }),
 ];
 
@@ -395,7 +515,7 @@ export function scorePatterns(patterns: TonguePatternDef[], findings: string[], 
       const max = entries.reduce((s, [, w]) => s + w, 0) || 1;
       const hitsE = entries.filter(([k]) => on.has(k));
       const score = hitsE.reduce((s, [, w]) => s + w, 0);
-      return { pattern: p, score, max, pct: Math.round((score / max) * 100), hits: hitsE.sort((a, b) => b[1] - a[1]).map(([k]) => k), tongueHits: hitsE.filter(([k]) => FINDING_MAP[k]).length };
+      return { pattern: p, score, max, pct: Math.round((score / max) * 100), hits: hitsE.sort((a, b) => b[1] - a[1]).map(([k]) => k), tongueHits: hitsE.filter(([k]) => FINDING_MAP[k] || k.includes(':')).length };
     })
     .filter((s) => s.score >= 3)
     .sort((a, b) => b.score - a.score || b.pct - a.pct);
@@ -409,8 +529,11 @@ export function defaultChosen(scores: PatternScore[]): string[] {
 }
 
 export function labelOf(id: string): string {
+  if (id.includes(':')) return zoneLabel(id);
+  if (isGut(id)) return gutLabel(id);
   return FINDING_MAP[id]?.plain ?? SYMPTOM_MAP[id]?.label ?? id;
 }
+export const isTongueId = (id: string) => !!FINDING_MAP[id] || id.includes(':');
 
 // ───────── 受診の目安（当てはまるときだけ出す） ─────────
 export interface TongueAlert { tone: 'alert' | 'warn' | 'info'; text: string }
@@ -425,6 +548,10 @@ export function tongueAlerts(findings: string[], symptoms: string[], safety: str
   if (s.has('s_urine_pain')) out.push({ tone: 'warn', text: '排尿の痛み・血尿・残尿感がある場合は、泌尿器科・内科で確認を。' });
   if (s.has('s_thirst_weight')) out.push({ tone: 'warn', text: '強いのどの渇き・尿の増加・急な体重減少は、血糖の確認のため内科へ。' });
   if ((s.has('s_edema_legs') || s.has('s_edema_face')) && (s.has('s_breath') || h.has('h_heart'))) out.push({ tone: 'warn', text: 'むくみに息切れや急な体重増加が重なる場合は、心臓・腎臓の確認のため内科へ。' });
+  if (s.has('g_c_black')) out.push({ tone: 'warn', text: '黒いタールのような便は、胃や十二指腸からの出血のことがある。鉄剤など心当たりがなければ、早めに内科・消化器内科へ。' });
+  if (s.has('g_c_red')) out.push({ tone: 'warn', text: '便に血が混じる・赤い場合は、痔のほか大腸からの出血のこともあるため、消化器内科・肛門科で確認を。' });
+  if (s.has('g_c_white')) out.push({ tone: 'warn', text: '白っぽい・灰色の便は、胆汁の流れの異常のことがあるため、早めに内科へ。' });
+  if (s.has('g_alternate') || (s.has('g_mucus') && s.has('g_c_red'))) out.push({ tone: 'info', text: '下痢と便秘のくり返しが新しく始まった・血や粘液が混じる・体重が減っている場合は、大腸の検査を消化器内科で相談。' });
   if (s.has('s_snore')) out.push({ tone: 'info', text: 'いびき・睡眠中の無呼吸は、夜間頻尿や舌の歯のあととも関係する。睡眠時無呼吸症候群の確認は、睡眠外来・耳鼻科・内科で。' });
   if ((f.has('swollen') || f.has('teeth')) && s.has('s_cold_limbs') && s.has('s_fatigue') && !h.has('h_thyroid')) out.push({ tone: 'info', text: '寒がり・だるさ・むくみ・体重増加が続く場合は、甲状腺の働きを内科で確認することも考える。' });
   return out;

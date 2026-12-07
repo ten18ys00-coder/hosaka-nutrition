@@ -322,7 +322,8 @@ export interface TongueCheck extends BaseEntity {
   light: string; // 撮影の条件（場所・ライト・時間帯）
   samples: TongueSample[];
   findings: string[]; // 舌の所見
-  symptoms: string[]; // 体の様子
+  zones?: Record<string, string[]>; // 部位ごとの様子（tip・side・center・root → 赤い・苔が厚い など）
+  symptoms: string[]; // 体の様子（お通じ・おならは g_ で始まる）
   safety: string[]; // 持病・飲んでいる薬・妊娠など
   patterns_override: string[] | null; // 患者さんに出す見立て（null は自動で上位）
   comment: string; // 院長からのひとこと（患者さん用シートに載る）
