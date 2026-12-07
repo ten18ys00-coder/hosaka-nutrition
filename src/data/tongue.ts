@@ -212,6 +212,174 @@ export function zoneLabel(key: string): string {
   return `${ZONE_MAP[z]?.short ?? z}：${ZONE_SIGNS[s] ?? s}`;
 }
 
+// ───────── 東洋医学の関連 ─────────
+/** 五行の表（舌は「心の苗」：心は舌に開竅する） */
+export const GOGYO: { key: string; label: string; values: [string, string, string, string, string] }[] = [
+  { key: 'elem', label: '五行', values: ['木', '火', '土', '金', '水'] },
+  { key: 'zo', label: '五臓', values: ['肝', '心', '脾', '肺', '腎'] },
+  { key: 'fu', label: '五腑', values: ['胆', '小腸', '胃', '大腸', '膀胱'] },
+  { key: 'color', label: '五色', values: ['青', '赤', '黄', '白', '黒'] },
+  { key: 'taste', label: '五味', values: ['酸', '苦', '甘', '辛', '鹹'] },
+  { key: 'season', label: '季節', values: ['春', '夏', '土用（梅雨）', '秋', '冬'] },
+  { key: 'emotion', label: '感情', values: ['怒', '喜', '思', '悲・憂', '恐・驚'] },
+  { key: 'body', label: '主るもの', values: ['筋', '血脈', '肌肉', '皮毛', '骨'] },
+  { key: 'sense', label: '開く穴', values: ['目', '舌', '口', '鼻', '耳'] },
+];
+export const GOGYO_ORGANS = ['肝', '心', '脾', '肺', '腎'];
+
+export const TONGUE_BASICS = [
+  '舌は「心の苗」：心は舌に開く（開竅する）とされ、舌の色・形は体の気血の状態を映すと考える。',
+  '舌質（舌そのもの）は臓腑の気血の虚実を、苔は胃の気と、病の深さ・寒熱を映すと考える。',
+  '舌の部位は臓腑に対応する：先は心・肺、縁は肝・胆、真ん中は脾・胃、奥は腎・膀胱・腸。',
+  '見る順番の基本：舌の色 → 形 → 苔の色 → 苔の厚さと潤い → 舌の裏の静脈。',
+];
+
+/** 体の様子・お通じを、東洋医学で見ると（ひとこと） */
+export const SYMPTOM_TCM: Record<string, string> = {
+  s_cold_limbs: '陽虚（温める力の不足）、または気の巡りの滞り',
+  s_cold_belly: '脾陽・腎陽の不足（お腹と腰を温める力）',
+  s_edema_legs: '水滞（脾と腎が水をさばけない）',
+  s_edema_face: '肺と脾の水のさばきの不足',
+  s_nocturia: '腎気不固（腎が尿をとどめる力の不足）',
+  s_frequency: '腎気の不足、膀胱の働きの乱れ',
+  s_lowback: '「腰は腎の府」。腎の不足',
+  s_fatigue: '気虚（気の不足）',
+  s_sleepy_meal: '脾虚（食後に気を消化に使い切る）',
+  s_appetite: '脾胃の働きの低下、湿',
+  s_heavy: '湿（体に余分な水がたまる）',
+  s_loose: '脾虚・湿',
+  s_constipation: '気滞・熱・陰虚',
+  s_dizzy: '血虚・気虚',
+  s_pale_face: '血虚・気虚（顔色は心の華）',
+  s_nails: '血虚（爪は肝の余り、髪は血の余り）',
+  s_stiff: '気滞・瘀血（通じざれば痛む）',
+  s_sitting: '「久坐は肉を傷る」（脾）。巡りの滞り',
+  s_period_heavy: '気虚で血をとどめられない、血熱',
+  s_period_clots: '瘀血・気滞',
+  s_hot: '陰虚の虚熱、または実熱',
+  s_night_sweat: '陰虚（盗汗）',
+  s_dry_mouth: '熱、陰虚（潤いの不足）',
+  s_bad_breath: '胃熱・湿熱',
+  s_insomnia: '心血虚・心火・陰虚（心は神を蔵する）',
+  s_irritable: '肝気うっ結（気滞）',
+  s_clench: '肝の緊張（肝は筋を主る）',
+  s_snore: '痰湿',
+  s_breath: '肺気虚・腎不納気',
+  s_urine_pain: '膀胱の湿熱',
+  s_thirst_weight: '消渇（しょうかつ）',
+  g_f_many: '脾虚・湿',
+  g_f_2day: '気滞・気虚・陰虚',
+  g_f_3day: '気滞・気虚・陰虚・熱で腸の動きが滞る',
+  g_b1: '腸の潤い不足（陰虚・血虚）、熱',
+  g_b2: '腸の潤い不足、熱',
+  g_b6: '脾虚・湿、冷え',
+  g_b7: '脾虚・寒湿',
+  g_c_yellow: '湿熱',
+  g_strain: '気虚（押し出す力の不足）',
+  g_incomplete: '気滞・湿',
+  g_undigested: '脾虚（完穀不化）',
+  g_mucus: '湿・湿熱',
+  g_sticky: '湿',
+  g_smell: '湿熱・食滞',
+  g_alternate: '肝脾不和',
+  g_morning: '五更泻（腎陽虚）',
+  g_gas_more: '気滞',
+  g_gas_many: '気滞',
+  g_bloat: '気滞・脾虚',
+  g_bloat_meal: '脾虚・食滞',
+  g_bloat_stress: '肝気うっ結（肝脾不和）',
+  g_bloat_evening: '気滞・脾虚（夕方は陽気が弱まる）',
+  g_gas_smell: '湿熱・食滞',
+  g_burp: '胃気上逆（胃の気が上に逆らう）',
+  g_gurgle: '脾虚・寒湿（腸鳴）',
+};
+
+/** 薬膳での食材の性質（性・味・帰経）。本によって違いがあるため目安 */
+export interface FoodTcm { key: string; name: string; nature: string; taste: string; organs: string }
+export const FOOD_TCM: FoodTcm[] = [
+  { key: '白きくらげ', name: '白きくらげ', nature: '平', taste: '甘・淡', organs: '肺・胃・腎' },
+  { key: 'きくらげ', name: 'きくらげ', nature: '平', taste: '甘', organs: '胃・大腸' },
+  { key: '黒豆', name: '黒豆', nature: '平', taste: '甘', organs: '脾・腎' },
+  { key: 'ひじき', name: 'ひじき', nature: '寒', taste: '鹹', organs: '肝・腎' },
+  { key: '黒ごま', name: '黒ごま', nature: '平', taste: '甘', organs: '肝・腎' },
+  { key: '白ごま', name: '白ごま', nature: '平', taste: '甘', organs: '肺・脾・大腸' },
+  { key: '海苔', name: '海苔', nature: '寒', taste: '甘・鹹', organs: '肺' },
+  { key: '海藻', name: '海藻', nature: '寒', taste: '鹹', organs: '肝・腎' },
+  { key: '黒米', name: '黒米', nature: '温', taste: '甘', organs: '脾・胃' },
+  { key: '玄米', name: '玄米', nature: '平', taste: '甘', organs: '脾・胃' },
+  { key: 'おかゆ', name: '米（おかゆ）', nature: '平', taste: '甘', organs: '脾・胃' },
+  { key: 'しょうが', name: 'しょうが', nature: '温', taste: '辛', organs: '肺・脾・胃' },
+  { key: 'ゆず', name: 'ゆず', nature: '寒（皮は温）', taste: '甘・酸', organs: '肺・胃' },
+  { key: '豚肉', name: '豚肉', nature: '平', taste: '甘・鹹', organs: '脾・胃・腎' },
+  { key: '大豆', name: '大豆', nature: '平', taste: '甘', organs: '脾・大腸' },
+  { key: '豆腐', name: '豆腐', nature: '涼', taste: '甘', organs: '脾・胃・大腸' },
+  { key: '豆乳', name: '豆乳', nature: '平', taste: '甘', organs: '肺・大腸' },
+  { key: '小豆', name: '小豆', nature: '平', taste: '甘・酸', organs: '心・小腸' },
+  { key: '枝豆', name: '枝豆', nature: '平', taste: '甘', organs: '脾・大腸' },
+  { key: 'すいか', name: 'すいか', nature: '寒', taste: '甘', organs: '心・胃・膀胱' },
+  { key: 'きゅうり', name: 'きゅうり', nature: '涼', taste: '甘', organs: '脾・胃・大腸' },
+  { key: 'メロン', name: 'メロン', nature: '寒', taste: '甘', organs: '心・胃' },
+  { key: 'トマト', name: 'トマト', nature: '微寒', taste: '甘・酸', organs: '肝・胃' },
+  { key: '緑茶', name: '緑茶', nature: '涼', taste: '苦・甘', organs: '心・肺・胃' },
+  { key: 'あさり', name: 'あさり', nature: '寒', taste: '甘・鹹', organs: '肝・腎' },
+  { key: 'しじみ', name: 'しじみ', nature: '寒', taste: '甘・鹹', organs: '肝・腎' },
+  { key: 'ほうれん草', name: 'ほうれん草', nature: '涼', taste: '甘', organs: '肝・胃・大腸' },
+  { key: 'ブロッコリー', name: 'ブロッコリー', nature: '平', taste: '甘', organs: '脾・胃・腎' },
+  { key: '玉ねぎ', name: '玉ねぎ', nature: '温', taste: '辛・甘', organs: '肺・胃' },
+  { key: 'にら', name: 'にら', nature: '温', taste: '辛', organs: '肝・腎' },
+  { key: 'ねぎ', name: 'ねぎ', nature: '温', taste: '辛', organs: '肺・胃' },
+  { key: '山いも', name: '山いも', nature: '平', taste: '甘', organs: '脾・肺・腎' },
+  { key: 'れんこん', name: 'れんこん', nature: '生は寒・加熱で温', taste: '甘', organs: '心・脾・胃' },
+  { key: '梨', name: '梨', nature: '涼', taste: '甘・微酸', organs: '肺・胃' },
+  { key: 'はと麦', name: 'はと麦', nature: '涼', taste: '甘・淡', organs: '脾・胃・肺' },
+  { key: 'とうもろこしのひげ', name: 'とうもろこしのひげ', nature: '平', taste: '甘', organs: '膀胱・肝・胆' },
+  { key: '大麦', name: '大麦', nature: '涼', taste: '甘・鹹', organs: '脾・胃' },
+  { key: 'しそ', name: 'しそ', nature: '温', taste: '辛', organs: '肺・脾' },
+  { key: 'セロリ', name: 'セロリ', nature: '涼', taste: '甘・苦', organs: '肝・胃' },
+  { key: '柑橘の皮', name: '柑橘の皮（陳皮）', nature: '温', taste: '辛・苦', organs: '脾・肺' },
+  { key: 'みそ', name: 'みそ', nature: '温', taste: '甘・鹹', organs: '脾・胃・腎' },
+  { key: 'ヨーグルト', name: 'ヨーグルト', nature: '涼', taste: '甘・酸', organs: '肺・胃・大腸' },
+  { key: 'きのこ', name: 'きのこ', nature: '平', taste: '甘', organs: '脾・胃' },
+  { key: '青魚', name: '青魚（さば・いわし）', nature: '温〜平', taste: '甘', organs: '脾・胃' },
+];
+/** 控えたい物の、東洋医学での見方 */
+export const AVOID_TCM: { key: string; text: string }[] = [
+  { key: '冷たい', text: '冷たい飲食は脾（胃腸）の陽気を冷やすとされる' },
+  { key: 'アイス', text: '冷たい飲食は脾（胃腸）の陽気を冷やすとされる' },
+  { key: '辛い物', text: '辛い物は熱を生み、潤いを消耗するとされる' },
+  { key: 'アルコール', text: 'お酒は湿と熱（湿熱）を生むとされる' },
+  { key: '甘い物', text: '甘い物のとりすぎは湿を生むとされる（甘は脾に入る）' },
+  { key: '脂っこい', text: '脂っこい物は湿と痰を生むとされる' },
+  { key: '揚げ物', text: '揚げ物は熱と湿を生むとされる' },
+];
+
+/** 食事の文から、薬膳での性質を拾う（長い名前から順に、重ならないように） */
+export function foodTcmFrom(lines: string[]): FoodTcm[] {
+  let text = lines.join('\n');
+  const out: FoodTcm[] = [];
+  for (const f of [...FOOD_TCM].sort((a, b) => b.key.length - a.key.length)) {
+    if (text.includes(f.key)) { out.push(f); text = text.split(f.key).join('　'); }
+  }
+  return out;
+}
+export function avoidTcmFrom(lines: string[]): string[] {
+  const text = lines.join('\n');
+  return [...new Set(AVOID_TCM.filter((a) => text.includes(a.key)).map((a) => a.text))];
+}
+
+/** 見えたこと1つずつの、東洋医学での意味 */
+export function tcmOf(id: string): string {
+  if (id.includes(':')) {
+    const [z, sg] = id.split(':');
+    const zone = ZONE_MAP[z];
+    const f = ZONE_TO_FINDING[id] ? FINDING_MAP[ZONE_TO_FINDING[id]] : null;
+    const where = zone ? `${zone.short}は${zone.organ}` : '';
+    const what = sg === 'thick' && z === 'root' ? '下焦の湿' : f ? f.tcm.replace(/。$/, '') : '';
+    return [where, what].filter(Boolean).join('。');
+  }
+  return FINDING_MAP[id]?.tcm.replace(/。$/, '') ?? SYMPTOM_TCM[id] ?? '';
+}
+
 // ───────── 持病・飲んでいる薬・状態（提案を安全に絞るため） ─────────
 export interface SafetyItem { id: string; group: '持病・体の状態' | '飲んでいる薬'; label: string; keywords: string[] }
 export const SAFETY: SafetyItem[] = [
@@ -257,29 +425,30 @@ export interface Acupoint {
   y: number;
   find: string; // 探し方
   effect: string; // よく使われる目的（東洋医学）
+  tcm?: string; // 経絡の中での位置づけ
   moxa: boolean; // セルフお灸に向く
   avoidPregnancy?: boolean;
 }
 
 export const POINTS: Acupoint[] = [
-  { id: 'taikei', name: '太渓', kana: 'たいけい', code: 'KI3', meridian: '腎経', view: 'leg_in', x: 111, y: 212, find: '内くるぶしの一番高いところと、アキレス腱の間のくぼみ。', effect: '腎を補う。冷え・むくみ・夜のトイレ・足腰のだるさに。', moxa: true },
-  { id: 'shokai', name: '照海', kana: 'しょうかい', code: 'KI6', meridian: '腎経', view: 'leg_in', x: 100, y: 227, find: '内くるぶしの一番高いところから、まっすぐ下のくぼみ（指1本分）。', effect: '潤いを補う。のどの乾き・寝つきの悪さに。', moxa: true },
-  { id: 'fukuryu', name: '復溜', kana: 'ふくりゅう', code: 'KI7', meridian: '腎経', view: 'leg_in', x: 113, y: 190, find: '太渓から指3本分上、アキレス腱の前のきわ。', effect: '水の巡りを整える。むくみ・寝汗・冷えに。', moxa: true },
-  { id: 'chikuhin', name: '築賓', kana: 'ちくひん', code: 'KI9', meridian: '腎経', view: 'leg_in', x: 117, y: 158, find: '太渓から指7本分ほど上。ふくらはぎの内側、筋肉のふくらみが終わるきわ。', effect: 'ふくらはぎの巡りを助ける。脚の冷え・むくみに。', moxa: true },
-  { id: 'sanyinko', name: '三陰交', kana: 'さんいんこう', code: 'SP6', meridian: '脾経', view: 'leg_in', x: 96, y: 180, find: '内くるぶしの一番高いところから指4本分上、すねの骨の後ろのきわ。', effect: '脾・肝・腎の3つの経絡が交わる。冷え・むくみ・生理の不調・胃腸に。', moxa: true, avoidPregnancy: true },
-  { id: 'inryosen', name: '陰陵泉', kana: 'いんりょうせん', code: 'SP9', meridian: '脾経', view: 'leg_in', x: 84, y: 82, find: 'すねの骨の内側を下からなで上げ、ひざの下で指が止まるくぼみ。', effect: '余分な水を出す。むくみ・体の重だるさ・軟便に。', moxa: true },
-  { id: 'kekkai', name: '血海', kana: 'けっかい', code: 'SP10', meridian: '脾経', view: 'leg_in', x: 78, y: 16, find: 'ひざのお皿の内側の上の角から指3本分上、太ももの内側のふくらみ。', effect: '血の巡りを整える。生理の不調・肌荒れ・巡りの滞りに。', moxa: true },
-  { id: 'ashisanri', name: '足三里', kana: 'あしさんり', code: 'ST36', meridian: '胃経', view: 'leg_front', x: 112, y: 100, find: 'ひざのお皿の下の外側のくぼみから指4本分下、すねの骨から指1本分外側。', effect: '胃腸を整え、元気をつける。疲れ・胃もたれ・食欲不振に。', moxa: true },
-  { id: 'horyu', name: '豊隆', kana: 'ほうりゅう', code: 'ST40', meridian: '胃経', view: 'leg_front', x: 122, y: 144, find: 'ひざの外側のくぼみと外くるぶしを結ぶ線の真ん中、すねの骨から指2本分外側。', effect: '痰湿（余分な水と脂）をさばく。体の重さ・胃のつかえに。', moxa: true },
-  { id: 'shozan', name: '承山', kana: 'しょうざん', code: 'BL57', meridian: '膀胱経', view: 'leg_back', x: 100, y: 142, find: 'つま先立ちをしたとき、ふくらはぎの筋肉のふくらみのすぐ下にできるくぼみ。', effect: 'ふくらはぎのこわばりをゆるめる。脚のだるさ・こむら返り・むくみに。', moxa: true },
-  { id: 'yusen', name: '湧泉', kana: 'ゆうせん', code: 'KI1', meridian: '腎経', view: 'sole', x: 102, y: 92, find: '足の指を曲げたとき、足の裏で一番くぼむところ（足の裏の前から約3分の1）。', effect: '腎の元気を補う。足の冷え・疲れ・ほてりに。', moxa: true },
-  { id: 'taisho', name: '太衝', kana: 'たいしょう', code: 'LR3', meridian: '肝経', view: 'foot_top', x: 86, y: 126, find: '足の甲、親指と人差し指の骨の間を足首に向かってなで上げ、指が止まるところ。', effect: '気の巡りを整える。イライラ・頭痛・目の疲れに。', moxa: true },
-  { id: 'gokoku', name: '合谷', kana: 'ごうこく', code: 'LI4', meridian: '大腸経', view: 'hand', x: 70, y: 158, find: '手の甲、親指と人差し指の骨が合わさるところから、人差し指側に少し寄ったくぼみ。', effect: '気の巡りを整える。肩こり・頭痛・顔まわりの不調に。', moxa: true, avoidPregnancy: true },
-  { id: 'naikan', name: '内関', kana: 'ないかん', code: 'PC6', meridian: '心包経', view: 'arm_in', x: 115, y: 206, find: '手首の内側のしわから指3本分ひじ寄り、2本の筋（すじ）の間。', effect: '気持ちと胃を落ち着かせる。不安・吐き気・胸のつかえに。', moxa: true },
-  { id: 'shinmon', name: '神門', kana: 'しんもん', code: 'HT7', meridian: '心経', view: 'arm_in', x: 132, y: 230, find: '手首の内側のしわの小指側、筋（すじ）の親指側のくぼみ。', effect: '心を落ち着かせる。寝つきの悪さ・緊張に。', moxa: false },
-  { id: 'kyokuchi', name: '曲池', kana: 'きょくち', code: 'LI11', meridian: '大腸経', view: 'arm_in', x: 68, y: 36, find: 'ひじを曲げたときにできるしわの、親指側の端。', effect: 'こもった熱をさます。ほてり・肌荒れ・腕のだるさに。', moxa: true },
-  { id: 'chukan', name: '中脘', kana: 'ちゅうかん', code: 'CV12', meridian: '任脈', view: 'belly', x: 120, y: 83, find: 'おへそと、みぞおち（肋骨が合わさるところ）の真ん中。', effect: '胃を整える。胃もたれ・食欲不振・食後の眠気に。', moxa: true },
-  { id: 'kangen', name: '関元', kana: 'かんげん', code: 'CV4', meridian: '任脈', view: 'belly', x: 120, y: 195, find: 'おへそから指4本分下。', effect: '下腹部を温める。冷え・夜のトイレ・生理の不調に。', moxa: true },
+  { id: 'taikei', name: '太渓', kana: 'たいけい', code: 'KI3', meridian: '腎経', view: 'leg_in', x: 111, y: 212, find: '内くるぶしの一番高いところと、アキレス腱の間のくぼみ。', effect: '腎を補う。冷え・むくみ・夜のトイレ・足腰のだるさに。', tcm: '腎経の原穴（腎の元気が集まるところ）', moxa: true },
+  { id: 'shokai', name: '照海', kana: 'しょうかい', code: 'KI6', meridian: '腎経', view: 'leg_in', x: 100, y: 227, find: '内くるぶしの一番高いところから、まっすぐ下のくぼみ（指1本分）。', effect: '潤いを補う。のどの乾き・寝つきの悪さに。', tcm: '腎経。陰蹻脈と通じる八脈交会穴', moxa: true },
+  { id: 'fukuryu', name: '復溜', kana: 'ふくりゅう', code: 'KI7', meridian: '腎経', view: 'leg_in', x: 113, y: 190, find: '太渓から指3本分上、アキレス腱の前のきわ。', effect: '水の巡りを整える。むくみ・寝汗・冷えに。', tcm: '腎経の経穴（金穴）。金は水を生むので、腎を補う「母穴」', moxa: true },
+  { id: 'chikuhin', name: '築賓', kana: 'ちくひん', code: 'KI9', meridian: '腎経', view: 'leg_in', x: 117, y: 158, find: '太渓から指7本分ほど上。ふくらはぎの内側、筋肉のふくらみが終わるきわ。', effect: 'ふくらはぎの巡りを助ける。脚の冷え・むくみに。', tcm: '腎経。陰維脈の郄穴', moxa: true },
+  { id: 'sanyinko', name: '三陰交', kana: 'さんいんこう', code: 'SP6', meridian: '脾経', view: 'leg_in', x: 96, y: 180, find: '内くるぶしの一番高いところから指4本分上、すねの骨の後ろのきわ。', effect: '脾・肝・腎の3つの経絡が交わる。冷え・むくみ・生理の不調・胃腸に。', tcm: '脾経。脾・肝・腎の3つの陰の経絡が交わるところ', moxa: true, avoidPregnancy: true },
+  { id: 'inryosen', name: '陰陵泉', kana: 'いんりょうせん', code: 'SP9', meridian: '脾経', view: 'leg_in', x: 84, y: 82, find: 'すねの骨の内側を下からなで上げ、ひざの下で指が止まるくぼみ。', effect: '余分な水を出す。むくみ・体の重だるさ・軟便に。', tcm: '脾経の合穴（水穴）。水をさばく要穴', moxa: true },
+  { id: 'kekkai', name: '血海', kana: 'けっかい', code: 'SP10', meridian: '脾経', view: 'leg_in', x: 78, y: 16, find: 'ひざのお皿の内側の上の角から指3本分上、太ももの内側のふくらみ。', effect: '血の巡りを整える。生理の不調・肌荒れ・巡りの滞りに。', tcm: '脾経。名前の通り「血の海」で、血の要穴', moxa: true },
+  { id: 'ashisanri', name: '足三里', kana: 'あしさんり', code: 'ST36', meridian: '胃経', view: 'leg_front', x: 112, y: 100, find: 'ひざのお皿の下の外側のくぼみから指4本分下、すねの骨から指1本分外側。', effect: '胃腸を整え、元気をつける。疲れ・胃もたれ・食欲不振に。', tcm: '胃経の合穴で、胃の下合穴。四総穴の一つ（お腹のことは足三里）', moxa: true },
+  { id: 'horyu', name: '豊隆', kana: 'ほうりゅう', code: 'ST40', meridian: '胃経', view: 'leg_front', x: 122, y: 144, find: 'ひざの外側のくぼみと外くるぶしを結ぶ線の真ん中、すねの骨から指2本分外側。', effect: '痰湿（余分な水と脂）をさばく。体の重さ・胃のつかえに。', tcm: '胃経の絡穴（脾経とつながる）。痰を除く要穴', moxa: true },
+  { id: 'shozan', name: '承山', kana: 'しょうざん', code: 'BL57', meridian: '膀胱経', view: 'leg_back', x: 100, y: 142, find: 'つま先立ちをしたとき、ふくらはぎの筋肉のふくらみのすぐ下にできるくぼみ。', effect: 'ふくらはぎのこわばりをゆるめる。脚のだるさ・こむら返り・むくみに。', tcm: '膀胱経（腎と表裏の関係にある経絡）', moxa: true },
+  { id: 'yusen', name: '湧泉', kana: 'ゆうせん', code: 'KI1', meridian: '腎経', view: 'sole', x: 102, y: 92, find: '足の指を曲げたとき、足の裏で一番くぼむところ（足の裏の前から約3分の1）。', effect: '腎の元気を補う。足の冷え・疲れ・ほてりに。', tcm: '腎経の井穴（腎経の始まり）', moxa: true },
+  { id: 'taisho', name: '太衝', kana: 'たいしょう', code: 'LR3', meridian: '肝経', view: 'foot_top', x: 86, y: 126, find: '足の甲、親指と人差し指の骨の間を足首に向かってなで上げ、指が止まるところ。', effect: '気の巡りを整える。イライラ・頭痛・目の疲れに。', tcm: '肝経の原穴。合谷と組んで「四関」と呼ばれ、巡りを通す', moxa: true },
+  { id: 'gokoku', name: '合谷', kana: 'ごうこく', code: 'LI4', meridian: '大腸経', view: 'hand', x: 70, y: 158, find: '手の甲、親指と人差し指の骨が合わさるところから、人差し指側に少し寄ったくぼみ。', effect: '気の巡りを整える。肩こり・頭痛・顔まわりの不調に。', tcm: '大腸経の原穴。四総穴の一つ（顔・口のことは合谷）', moxa: true, avoidPregnancy: true },
+  { id: 'naikan', name: '内関', kana: 'ないかん', code: 'PC6', meridian: '心包経', view: 'arm_in', x: 115, y: 206, find: '手首の内側のしわから指3本分ひじ寄り、2本の筋（すじ）の間。', effect: '気持ちと胃を落ち着かせる。不安・吐き気・胸のつかえに。', tcm: '心包経の絡穴。陰維脈と通じる八脈交会穴', moxa: true },
+  { id: 'shinmon', name: '神門', kana: 'しんもん', code: 'HT7', meridian: '心経', view: 'arm_in', x: 132, y: 230, find: '手首の内側のしわの小指側、筋（すじ）の親指側のくぼみ。', effect: '心を落ち着かせる。寝つきの悪さ・緊張に。', tcm: '心経の原穴（心は神＝こころを蔵する）', moxa: false },
+  { id: 'kyokuchi', name: '曲池', kana: 'きょくち', code: 'LI11', meridian: '大腸経', view: 'arm_in', x: 68, y: 36, find: 'ひじを曲げたときにできるしわの、親指側の端。', effect: 'こもった熱をさます。ほてり・肌荒れ・腕のだるさに。', tcm: '大腸経の合穴。熱をさます要穴', moxa: true },
+  { id: 'chukan', name: '中脘', kana: 'ちゅうかん', code: 'CV12', meridian: '任脈', view: 'belly', x: 120, y: 83, find: 'おへそと、みぞおち（肋骨が合わさるところ）の真ん中。', effect: '胃を整える。胃もたれ・食欲不振・食後の眠気に。', tcm: '任脈。胃の募穴で、六腑の気が集まる「腑会」', moxa: true },
+  { id: 'kangen', name: '関元', kana: 'かんげん', code: 'CV4', meridian: '任脈', view: 'belly', x: 120, y: 195, find: 'おへそから指4本分下。', effect: '下腹部を温める。冷え・夜のトイレ・生理の不調に。', tcm: '任脈。小腸の募穴。元気が集まる「丹田」のあたり', moxa: true },
 ];
 export const POINT_MAP: Record<string, Acupoint> = Object.fromEntries(POINTS.map((p) => [p.id, p]));
 
@@ -331,6 +500,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['shozan', 'taikei', 'yusen'],
     supplements: [{ name: 'アルギニン（またはシトルリン）', why: '血管を広げる一酸化窒素（NO）の材料。手足の血流を保つ。', caution: '血圧の薬・狭心症の薬（ニトロ）・ED治療薬を飲んでいる人は、血圧が下がりすぎることがあるため、使う前に医師・薬剤師に確認。' }],
     nutrients: ['k', 'mg', 'fe', 'protein'],
+    organs: ['腎', '脾'],
+    tcm_links: [
+      { label: '臓腑', text: '腎（水の出し入れと体を温める力）・脾（水をさばく）・膀胱' },
+      { label: '気・血・水', text: '水（津液）の停滞' },
+      { label: '寒熱・虚実', text: '寒・虚（陽虚）に、水のたまり（実）が重なる' },
+      { label: '五行', text: '腎＝水。色は黒、味は鹹（しおからい）、季節は冬、感情は恐れ。鹹味は腎に入り、適量は腎を助け、とりすぎると腎を傷めるとされる' },
+      { label: '経絡とツボ', text: '腎経（太渓・復溜・築賓・湧泉）と、脾・肝・腎が交わる三陰交' },
+      { label: '治し方の方針', text: '温陽利水（温めて、水を巡らせて出す）' },
+    ],
     triggers: { teeth: 3, swollen: 3, c_pale: 2, coat_wet: 2, vein_dilated: 1, 'root:wet': 2, 'root:thick': 1, s_cold_limbs: 2, s_cold_belly: 2, s_edema_legs: 3, s_edema_face: 2, s_nocturia: 3, s_frequency: 1, s_heavy: 1, s_lowback: 2, g_morning: 3, g_b6: 1, g_b7: 1 },
   }),
   P({
@@ -354,6 +532,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['ashisanri', 'inryosen'],
     supplements: [{ name: 'プロテイン（食事でたんぱく質が足りない場合）', why: '筋肉・血液・むくみにくい体の材料。', caution: '腎臓の病気がある人は、たんぱく質の量を医師に確認。' }],
     nutrients: ['protein', 'vitB1', 'vitB2', 'fe'],
+    organs: ['脾', '肺'],
+    tcm_links: [
+      { label: '臓腑', text: '脾・胃（食べた物から気をつくる「後天の本」）・肺' },
+      { label: '気・血・水', text: '気の不足（気虚）と、水のさばきの不足' },
+      { label: '寒熱・虚実', text: '虚証（冷えに傾きやすい）' },
+      { label: '五行', text: '脾＝土。色は黄、味は甘、季節は土用（梅雨）、感情は思い悩み。考えすぎは脾を傷めるとされる' },
+      { label: '経絡とツボ', text: '胃経の足三里、胃の募穴の中脘、脾経の三陰交・陰陵泉' },
+      { label: '治し方の方針', text: '健脾益気（胃腸を元気にして、気を補う）' },
+    ],
     triggers: { teeth: 2, swollen: 2, c_pale: 2, tremor: 1, s_fatigue: 3, s_sleepy_meal: 3, s_appetite: 2, s_loose: 2, s_heavy: 1, g_b6: 2, g_b7: 2, g_undigested: 3, g_strain: 2, g_bloat_meal: 2, g_gurgle: 1, g_f_many: 1 },
   }),
   P({
@@ -377,6 +564,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['sanyinko', 'kekkai'],
     supplements: [{ name: '鉄（ヘム鉄など）', why: '赤血球（ヘモグロビン）の材料。', caution: '血液検査で不足を確かめてからが安心。とりすぎると胃腸の不調や鉄の過剰につながる。' }],
     nutrients: ['fe', 'vitB12', 'folate', 'protein', 'vitC'],
+    organs: ['肝', '心', '脾'],
+    tcm_links: [
+      { label: '臓腑', text: '肝（血を蔵する）・心（血を巡らせる）・脾（血をつくる）' },
+      { label: '気・血・水', text: '血の不足（血虚）' },
+      { label: '寒熱・虚実', text: '虚証' },
+      { label: '五行', text: '肝＝木（青・酸・春・怒り）、心＝火（赤・苦・夏・喜び）。爪は肝の余り、髪は血の余りとされる' },
+      { label: '経絡とツボ', text: '三陰交（肝・脾・腎）、脾経の血海、胃経の足三里' },
+      { label: '治し方の方針', text: '補血・健脾（血を補い、血をつくる胃腸を助ける）' },
+    ],
     triggers: { c_pale: 3, thin: 3, coat_none: 2, cracks: 1, coat_peeled: 1, 'tip:pale': 1, s_dizzy: 3, s_pale_face: 2, s_nails: 2, s_period_heavy: 3, s_fatigue: 1, s_insomnia: 1, g_b1: 1 },
   }),
   P({
@@ -399,6 +595,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['gokoku', 'taisho', 'shozan'],
     supplements: [{ name: 'EPA・DHA（魚の油）', why: '血液の流れやすさにかかわる。', caution: '血液をさらさらにする薬を飲んでいる人は、出血しやすくなることがあるため、医師・薬剤師に確認。' }],
     nutrients: ['vitE'],
+    organs: ['肝', '心'],
+    tcm_links: [
+      { label: '臓腑', text: '肝（気と血の巡り）・心（血脈）' },
+      { label: '気・血・水', text: '血の滞り（瘀血）。気の滞りが続くと血も滞る（気滞血瘀）' },
+      { label: '寒熱・虚実', text: '実証。冷えで血が滞ることもある（寒凝血瘀）' },
+      { label: '五行', text: '肝＝木・心＝火。「通じざれば則ち痛む」と考え、滞りを痛みの元とみる' },
+      { label: '経絡とツボ', text: '脾経の血海・三陰交、合谷（大腸経）と太衝（肝経）の「四関」' },
+      { label: '治し方の方針', text: '活血化瘀（血の巡りをよくして、滞りを流す）' },
+    ],
     triggers: { c_purple: 3, spots: 3, vein_dilated: 3, vein_dark: 3, 'side:purple': 1, s_stiff: 2, s_period_clots: 3, s_sitting: 2, s_cold_limbs: 1 },
   }),
   P({
@@ -423,6 +628,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['gokoku', 'kyokuchi', 'taisho'],
     supplements: [],
     nutrients: ['fiber', 'vitC'],
+    organs: ['脾', '肺', '心'],
+    tcm_links: [
+      { label: '臓腑', text: '胃・大腸（便秘・口臭）、心（舌の先）' },
+      { label: '気・血・水', text: 'こもった熱が潤い（津液）を消耗する' },
+      { label: '寒熱・虚実', text: '熱・実証' },
+      { label: '五行', text: '胃＝土（脾と表裏）、大腸＝金（肺と表裏）。苦味は熱をさますとされる' },
+      { label: '経絡とツボ', text: '大腸経の合谷・曲池（熱をさます）、肝経の太衝' },
+      { label: '治し方の方針', text: '清熱（熱をさます）・通便（便を通す）' },
+    ],
     triggers: { c_red: 3, c_crimson: 2, coat_yellow: 3, dots: 2, tip_red: 1, coat_dry: 1, 'center:yellow': 1, s_hot: 2, s_constipation: 2, s_dry_mouth: 1, s_bad_breath: 2, s_irritable: 1, g_b1: 2, g_b2: 2, g_f_3day: 2, g_smell: 2, g_gas_smell: 2 },
   }),
   P({
@@ -446,6 +660,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['taikei', 'shokai', 'sanyinko'],
     supplements: [],
     nutrients: [],
+    organs: ['腎', '肺'],
+    tcm_links: [
+      { label: '臓腑', text: '腎（体の陰の根本）・肺と胃（潤い）・心（眠り）' },
+      { label: '気・血・水', text: '陰液（体を潤し冷ます水分）の不足' },
+      { label: '寒熱・虚実', text: '虚熱（潤いが足りず、相対的に熱が目立つ）' },
+      { label: '五行', text: '腎＝水（黒・鹹・冬）、肺＝金（白・辛・秋・悲しみ）。白い食材は肺を潤すとされる' },
+      { label: '経絡とツボ', text: '腎経の太渓・照海、三陰交' },
+      { label: '治し方の方針', text: '滋陰清熱（潤いを補い、こもった熱をさます）' },
+    ],
     triggers: { c_red: 2, c_crimson: 2, cracks: 3, coat_none: 3, coat_peeled: 2, coat_dry: 3, thin: 2, 'center:cracks': 1, s_night_sweat: 3, s_hot: 2, s_dry_mouth: 3, s_insomnia: 2, g_b1: 2, g_b2: 1 },
   }),
   P({
@@ -469,6 +692,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['inryosen', 'horyu'],
     supplements: [],
     nutrients: ['fiber'],
+    organs: ['脾'],
+    tcm_links: [
+      { label: '臓腑', text: '脾・胃（湿を嫌う）・大腸・膀胱' },
+      { label: '気・血・水', text: '水の停滞（湿・痰）' },
+      { label: '寒熱・虚実', text: '実証。苔が黄色ければ湿熱、白ければ寒湿' },
+      { label: '五行', text: '脾＝土（黄・甘・梅雨）。甘い物や脂っこい物のとりすぎは湿を生むとされる' },
+      { label: '経絡とツボ', text: '脾経の陰陵泉（水をさばく）、胃経の豊隆（痰を除く）・足三里、中脘' },
+      { label: '治し方の方針', text: '健脾利湿・化痰（胃腸を助けて、余分な水と痰を出す）' },
+    ],
     triggers: { coat_thick: 3, coat_greasy: 3, coat_yellow: 1, swollen: 1, 'root:thick': 2, 'root:greasy': 2, 'root:yellow': 2, s_heavy: 2, s_appetite: 2, s_loose: 2, s_bad_breath: 2, s_sleepy_meal: 1, g_mucus: 3, g_sticky: 3, g_incomplete: 2, g_smell: 1, g_gas_smell: 1, g_b6: 2, g_bloat: 1, g_gas_many: 1 },
   }),
   P({
@@ -491,6 +723,15 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
     press: ['naikan', 'shinmon', 'gokoku', 'taisho'],
     supplements: [],
     nutrients: ['mg'],
+    organs: ['肝', '脾'],
+    tcm_links: [
+      { label: '臓腑', text: '肝（気の巡りを整える「疏泄」）。肝が滞ると脾（胃腸）を乱す「肝脾不和」' },
+      { label: '気・血・水', text: '気の滞り（気滞）' },
+      { label: '寒熱・虚実', text: '実証。長引くと熱を帯びる（肝火）' },
+      { label: '五行', text: '肝＝木（青・酸・春・怒り）。木が強すぎると土（脾）を抑える（木乗土）' },
+      { label: '経絡とツボ', text: '肝経の太衝、心包経の内関、心経の神門、太衝と組む合谷（四関）' },
+      { label: '治し方の方針', text: '疏肝理気（肝の巡りをよくして、気を通す）' },
+    ],
     triggers: { side_red: 3, tip_red: 2, teeth: 1, c_red: 1, s_irritable: 3, s_stiff: 2, s_insomnia: 2, s_clench: 3, s_period_clots: 1, g_alternate: 3, g_bloat: 2, g_bloat_stress: 3, g_bloat_evening: 2, g_burp: 2, g_gas_more: 1, g_gas_many: 2, g_incomplete: 1 },
   }),
 ];
@@ -499,7 +740,8 @@ export const DEFAULT_PATTERNS: TonguePatternDef[] = [
 export function mergePatterns(content: { patterns?: Record<string, TonguePatternDef>; hidden?: string[] } | null | undefined): TonguePatternDef[] {
   const over = content?.patterns ?? {};
   const hidden = new Set(content?.hidden ?? []);
-  const base = DEFAULT_PATTERNS.map((p) => over[p.id] ?? p);
+  // 書き換えた見立てでも、あとから増えた項目（東洋医学の関連など）は最初の案で補う
+  const base = DEFAULT_PATTERNS.map((p) => (over[p.id] ? { ...p, ...over[p.id] } : p));
   const added = Object.values(over).filter((p) => !DEFAULT_PATTERNS.some((d) => d.id === p.id));
   return [...base, ...added].filter((p) => !hidden.has(p.id));
 }

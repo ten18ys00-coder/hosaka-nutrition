@@ -346,6 +346,8 @@ export interface TonguePatternDef {
   supplements: { name: string; why: string; caution: string }[];
   nutrients: NutrientKey[];
   triggers: Record<string, number>; // 所見・体の様子のid → 関係の強さ 1〜3
+  tcm_links?: { label: string; text: string }[]; // 東洋医学の関連（臓腑・気血水・寒熱虚実・五行・経絡・治し方の方針）
+  organs?: string[]; // 関係する五臓（肝・心・脾・肺・腎）
   custom?: boolean;
 }
 

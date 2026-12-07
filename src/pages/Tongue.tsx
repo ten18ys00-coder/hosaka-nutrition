@@ -17,6 +17,7 @@ import {
   SYMPTOMS, SYMPTOM_GROUPS, TONGUE_NOTE, VIEW_LABEL, defaultChosen, labelOf, suppBlocked, mergePatterns, safetyEffects, safetyFromText, scorePatterns, tongueAlerts,
   type PatternScore, type SafetyEffect,
   GAS_COUNT, GAS_SIGNS, GUT_BRISTOL, GUT_COLORS, GUT_FREQ, GUT_NOTES, GUT_SIGNS, GUT_TIPS, ZONES, ZONE_MAP, ZONE_SIGNS, expandFindings, isGut, isTongueId, zoneKeys,
+  FOOD_TCM, GOGYO, GOGYO_ORGANS, SYMPTOM_TCM, TONGUE_BASICS, avoidTcmFrom, foodTcmFrom, tcmOf,
   type GutOption, type ZoneId,
 } from '../data/tongue';
 import { NUTRIENT_MAP } from '../data/nutrients';
@@ -179,6 +180,43 @@ function ColorSampler({ src, samples, onChange, readOnly }: { src: string; sampl
   );
 }
 
+// ───────── 五行 ─────────
+function GogyoTable({ organs }: { organs?: string[] }) {
+  const hi = (i: number) => !!organs?.includes(GOGYO_ORGANS[i]);
+  return (
+    <div className="scroll-x">
+      <table className="w-full min-w-[340px] table-fixed border-collapse text-center text-[13px]">
+        <colgroup><col style={{ width: 70 }} /><col /><col /><col /><col /><col /></colgroup>
+        <tbody>
+          {GOGYO.map((r) => (
+            <tr key={r.key}>
+              <th className="border border-line bg-beige-50 px-1.5 py-1 text-left text-[12px] font-bold text-muted">{r.label}</th>
+              {r.values.map((v, i) => <td key={i} className={cx('border border-line px-1.5 py-1', hi(i) && 'bg-amber-50 font-bold text-amber-900', r.key === 'zo' && 'text-[14px] font-bold')}>{v}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function GogyoMini({ organs }: { organs?: string[] }) {
+  if (!organs?.length) return null;
+  const el = GOGYO[0].values, color = GOGYO[3].values, taste = GOGYO[4].values;
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5" aria-label="五行で関係する臓">
+      {GOGYO_ORGANS.map((o, i) => {
+        const on = organs.includes(o);
+        return (
+          <span key={o} className={cx('rounded-lg border px-2 py-1 text-center text-[12px] leading-tight', on ? 'border-amber-400 bg-amber-50 text-amber-900' : 'border-line bg-white text-stone-400')}>
+            <b className="block text-[14px]">{o}</b>{el[i]}・{color[i]}・{taste[i]}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
 // ───────── 所見のカード（見本の絵つき） ─────────
 function FindingCard({ id, on, onClick }: { id: string; on: boolean; onClick: () => void }) {
   const f = FINDING_MAP[id];
@@ -227,11 +265,11 @@ function ZonePicker({ zones, symptoms, onZones, onSymptom }: { zones: Record<str
         </div>
         <div>
           <p className="mb-1 text-[13px] font-bold text-ink">この部位に見えること</p>
-          <div className="flex flex-wrap gap-2">{z.signs.map((sg) => <Toggle key={sg} on={cur.includes(sg)} onClick={() => toggleSign(sg)}>{ZONE_SIGNS[sg]}</Toggle>)}</div>
+          <div className="flex flex-wrap gap-2">{z.signs.map((sg) => { const t = tcmOf(`${active}:${sg}`).split('。').slice(1).join('。'); return <Toggle key={sg} on={cur.includes(sg)} onClick={() => toggleSign(sg)} sub={t ? `東洋医学：${t}` : undefined}>{ZONE_SIGNS[sg]}</Toggle>; })}</div>
         </div>
         <div>
           <p className="mb-1 text-[13px] font-bold text-ink">聞いてみること</p>
-          <div className="flex flex-wrap gap-2">{z.ask.map((id) => <Toggle key={id} on={symptoms.includes(id)} onClick={() => onSymptom(id)}>{labelOf(id).replace(/^(お通じ|おなら|便の形|便の色)：/, '')}</Toggle>)}</div>
+          <div className="flex flex-wrap gap-2">{z.ask.map((id) => <Toggle key={id} on={symptoms.includes(id)} onClick={() => onSymptom(id)} sub={SYMPTOM_TCM[id] ? `東洋医学：${SYMPTOM_TCM[id]}` : undefined}>{labelOf(id).replace(/^(お通じ|おなら|便の形|便の色)：/, '')}</Toggle>)}</div>
         </div>
       </div>
     </div>
@@ -299,7 +337,7 @@ function GutPicker({ p, symptoms, setSymptoms }: { p: Patient; symptoms: string[
         <Notice tone="info" className="mb-2">体調記録（直近14日・{fromLog.n}日分）があります。<button type="button" className="ml-1 underline" onClick={applyLog}>回数・形・色を入れる</button></Notice>
       )}
       {sub('お通じの回数')}
-      <div className="flex flex-wrap gap-2">{GUT_FREQ.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => single(GUT_FREQ, o.id)}>{o.label}</Toggle>)}</div>
+      <div className="flex flex-wrap gap-2">{GUT_FREQ.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => single(GUT_FREQ, o.id)} sub={SYMPTOM_TCM[o.id] ? `東洋医学：${SYMPTOM_TCM[o.id]}` : undefined}>{o.label}</Toggle>)}</div>
       {sub('便の形（いちばん多いもの）')}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {GUT_BRISTOL.map((o, i) => {
@@ -311,6 +349,7 @@ function GutPicker({ p, symptoms, setSymptoms }: { p: Patient; symptoms: string[
               <span className="min-w-0">
                 <span className="flex items-center gap-1"><span className={cx('num grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold', o.tone === 'good' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')}>{i + 1}</span><b className={cx('text-[13px]', on ? 'text-brand' : 'text-ink')}>{o.label}</b></span>
                 <span className="block text-[11px] leading-snug text-muted">{o.sub}</span>
+                {SYMPTOM_TCM[o.id] && <span className="block text-[10.5px] leading-snug text-amber-800">東洋医学：{SYMPTOM_TCM[o.id]}</span>}
               </span>
             </button>
           );
@@ -329,11 +368,11 @@ function GutPicker({ p, symptoms, setSymptoms }: { p: Patient; symptoms: string[
         })}
       </div>
       {sub('便のこと（当てはまるものすべて）')}
-      <div className="flex flex-wrap gap-2">{GUT_SIGNS.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => multi(o.id)}>{o.label}</Toggle>)}</div>
+      <div className="flex flex-wrap gap-2">{GUT_SIGNS.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => multi(o.id)} sub={SYMPTOM_TCM[o.id] ? `東洋医学：${SYMPTOM_TCM[o.id]}` : undefined}>{o.label}</Toggle>)}</div>
       {sub('おならの回数（だいたい）')}
       <div className="flex flex-wrap gap-2">{GAS_COUNT.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => single(GAS_COUNT, o.id)}>{o.label}</Toggle>)}</div>
       {sub('お腹のガス・おなら（当てはまるものすべて）')}
-      <div className="flex flex-wrap gap-2">{GAS_SIGNS.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => multi(o.id)}>{o.label}</Toggle>)}</div>
+      <div className="flex flex-wrap gap-2">{GAS_SIGNS.map((o) => <Toggle key={o.id} on={symptoms.includes(o.id)} onClick={() => multi(o.id)} sub={SYMPTOM_TCM[o.id] ? `東洋医学：${SYMPTOM_TCM[o.id]}` : undefined}>{o.label}</Toggle>)}</div>
     </div>
   );
 }
@@ -504,7 +543,7 @@ function TongueForm({ p, initial, patterns, onSaved, onCancel }: { p: Patient; i
               return (
                 <fieldset key={g}>
                   <legend className="mb-1.5 text-[14px] font-bold text-ink">{g}{g === '確認' && <span className="ml-2 text-[12px] font-normal text-muted">当てはまると受診の目安が出ます</span>}</legend>
-                  <div className="flex flex-wrap gap-2">{items.map((s) => <Toggle key={s.id} on={c.symptoms.includes(s.id)} onClick={() => toggle('symptoms', s.id)} tone={g === '確認' ? 'warn' : 'brand'}>{s.label}</Toggle>)}</div>
+                  <div className="flex flex-wrap gap-2">{items.map((s) => <Toggle key={s.id} on={c.symptoms.includes(s.id)} onClick={() => toggle('symptoms', s.id)} tone={g === '確認' ? 'warn' : 'brand'} sub={SYMPTOM_TCM[s.id] ? `東洋医学：${SYMPTOM_TCM[s.id]}` : undefined}>{s.label}</Toggle>)}</div>
                 </fieldset>
               );
             })}
@@ -571,6 +610,24 @@ function Step({ title, icon, children, last }: { title: string; icon?: React.Rea
   );
 }
 
+function FoodTcmList({ lines, compact }: { lines: string[]; compact?: boolean }) {
+  const foods = foodTcmFrom(lines);
+  const avoid = avoidTcmFrom(lines);
+  if (!foods.length && !avoid.length) return null;
+  return (
+    <div className="mt-2 rounded-lg bg-beige-50 px-3 py-2 text-[13px]">
+      <p className="mb-1 font-bold text-amber-900">東洋医学（薬膳）で見ると</p>
+      {foods.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {foods.map((f) => <span key={f.key} className="rounded-full border border-amber-200 bg-white px-2 py-0.5">{f.name}<span className="ml-1 text-muted">{f.nature}・{f.taste}／{f.organs}</span></span>)}
+        </div>
+      )}
+      {avoid.length > 0 && <ul className="mt-1 list-disc pl-5">{avoid.map((a) => <li key={a}>{a}</li>)}</ul>}
+      {!compact && <p className="mt-1 text-[11px] text-muted">性（温める・冷ます）・味・入る臓（帰経）。本によって違いがあります。</p>}
+    </div>
+  );
+}
+
 function PatternFlow({ s, eff }: { s: PatternScore; eff: SafetyEffect }) {
   const pat = s.pattern;
   const { moxa, press } = plan(pat, eff);
@@ -584,23 +641,37 @@ function PatternFlow({ s, eff }: { s: PatternScore; eff: SafetyEffect }) {
         <span className="text-sm text-muted">{pat.tcm_name}</span>
         <Badge tone="muted" icon={false}>{s.score}点</Badge>
       </div>
-      <Step title="見えたこと">
-        {hitF.length > 0 && <p>舌：{hitF.map(labelOf).join('・')}</p>}
-        {hitS.length > 0 && <p>体：{hitS.map(labelOf).join('・')}</p>}
+      <Step title="見えたこと（東洋医学では）">
+        <ul className="space-y-1">
+          {[...hitF, ...hitS].map((h) => (
+            <li key={h}><span className="mr-1 text-[11px] text-muted">{isTongueId(h) ? '舌' : '体'}</span>{labelOf(h)}{tcmOf(h) && <span className="text-amber-800"> → {tcmOf(h)}</span>}</li>
+          ))}
+        </ul>
       </Step>
-      <Step title="東洋医学の見立て"><p>{pat.tcm}</p></Step>
+      <Step title="東洋医学の見立て">
+        <p>{pat.tcm}</p>
+        {pat.tcm_links && pat.tcm_links.length > 0 && (
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg bg-beige-50 px-3 py-2 text-[13px]">
+            {pat.tcm_links.map((l) => <React.Fragment key={l.label}><dt className="whitespace-nowrap font-bold text-muted">{l.label}</dt><dd className="m-0">{l.text}</dd></React.Fragment>)}
+          </dl>
+        )}
+        <GogyoMini organs={pat.organs} />
+      </Step>
       <Step title="生理学（基礎医学）で見ると">{ul(pat.physio)}</Step>
-      <Step title="食事">{ul(pat.foods)}</Step>
+      <Step title="食事">
+        {ul(pat.foods)}
+        <FoodTcmList lines={pat.foods} />
+      </Step>
       {(moxa.length > 0 || pat.moxa_note) && (
         <Step title="ご自宅でのセルフお灸" icon={<Flame size={16} />}>
-          {moxa.length > 0 && <p>{moxa.map((i) => `${POINT_MAP[i].name}（${POINT_MAP[i].kana}）`).join('・')}</p>}
+          {moxa.length > 0 && <ul className="space-y-1">{moxa.map((i) => <li key={i}><b>{POINT_MAP[i].name}</b>（{POINT_MAP[i].kana}）{POINT_MAP[i].tcm && <span className="block text-[12.5px] text-amber-800">東洋医学：{POINT_MAP[i].tcm}</span>}</li>)}</ul>}
           {pat.moxa_note && <p className="text-[13px] text-muted">{pat.moxa_note}</p>}
           {moxa.length > 0 && <PointFigures ids={moxa} className="mt-2" />}
         </Step>
       )}
       {press.length > 0 && (
         <Step title="ツボ押し" icon={<Hand size={16} />}>
-          <ul className="space-y-1">{press.map((i) => <li key={i}><b>{POINT_MAP[i].name}</b>：{POINT_MAP[i].find}</li>)}</ul>
+          <ul className="space-y-1">{press.map((i) => <li key={i}><b>{POINT_MAP[i].name}</b>：{POINT_MAP[i].find}{POINT_MAP[i].tcm && <span className="block text-[12.5px] text-amber-800">東洋医学：{POINT_MAP[i].tcm}</span>}</li>)}</ul>
           <PointFigures ids={press} className="mt-2" />
         </Step>
       )}
@@ -776,6 +847,7 @@ function SheetBody({ p, check, patterns, clinic, photo, under }: { p: Patient; c
         <div key={s.pattern.id} style={{ marginBottom: '3mm' }}>
           <p style={{ fontWeight: 700, color: '#214d3d', margin: '1mm 0' }}>{s.pattern.name}（{s.pattern.tcm_name}）：{s.pattern.summary}</p>
           <p style={{ margin: '0.5mm 0' }}><b>東洋医学では：</b>{s.pattern.tcm}</p>
+          {(s.pattern.tcm_links ?? []).filter((l) => ['臓腑', '気・血・水', '治し方の方針'].includes(l.label)).map((l) => <p key={l.label} style={{ margin: '0.3mm 0 0.3mm 3mm', fontSize: '9.5pt' }}>・{l.label}：{l.text}</p>)}
           <p style={{ margin: '0.5mm 0' }}><b>体のしくみで見ると：</b></p>
           <ul>{s.pattern.physio.slice(0, 4).map((x) => <li key={x}>{x}</li>)}</ul>
         </div>
@@ -785,8 +857,9 @@ function SheetBody({ p, check, patterns, clinic, photo, under }: { p: Patient; c
           <h2>おすすめの養生</h2>
           <table>
             <tbody>
-              <tr><th style={{ width: '24mm' }}>食事</th><td><ul style={{ margin: 0 }}>{[...new Set(chosen.flatMap((s) => s.pattern.foods))].slice(0, 8).map((x) => <li key={x}>{x}</li>)}</ul></td></tr>
-              {allMoxa.length > 0 && <tr><th>ご自宅での<br />セルフお灸</th><td><ul style={{ margin: 0 }}>{allMoxa.map((i) => <li key={i}><b>{POINT_MAP[i].name}</b>（{POINT_MAP[i].kana}）：{POINT_MAP[i].find}</li>)}</ul></td></tr>}
+              <tr><th style={{ width: '24mm' }}>食事</th><td><ul style={{ margin: 0 }}>{[...new Set(chosen.flatMap((s) => s.pattern.foods))].slice(0, 8).map((x) => <li key={x}>{x}</li>)}</ul>
+                {foodTcmFrom([...new Set(chosen.flatMap((s) => s.pattern.foods))].slice(0, 8)).length > 0 && <p style={{ margin: '1mm 0 0', fontSize: '9pt', color: '#7a4a10' }}>薬膳では：{foodTcmFrom([...new Set(chosen.flatMap((s) => s.pattern.foods))].slice(0, 8)).map((f) => `${f.name}（${f.nature}・${f.organs}）`).join('、')}</p>}</td></tr>
+              {allMoxa.length > 0 && <tr><th>ご自宅での<br />セルフお灸</th><td><ul style={{ margin: 0 }}>{allMoxa.map((i) => <li key={i}><b>{POINT_MAP[i].name}</b>（{POINT_MAP[i].kana}）：{POINT_MAP[i].find}{POINT_MAP[i].tcm && <span style={{ color: '#7a4a10' }}>（{POINT_MAP[i].tcm}）</span>}</li>)}</ul></td></tr>}
               {allPress.length > 0 && <tr><th>ツボ押し</th><td><ul style={{ margin: 0 }}>{allPress.map((i) => <li key={i}><b>{POINT_MAP[i].name}</b>（{POINT_MAP[i].kana}）：{POINT_MAP[i].find}</li>)}</ul></td></tr>}
               <tr><th>生活</th><td><ul style={{ margin: 0 }}>{[...new Set(chosen.flatMap((s) => s.pattern.lifestyle))].slice(0, 6).map((x) => <li key={x}>{x}</li>)}</ul></td></tr>
               {supps.length > 0 && <tr><th>サプリ</th><td><ul style={{ margin: 0 }}>{supps.map((x) => <li key={x.name}><b>{x.name}</b>：{x.why}{x.caution && <> 注意：{x.caution}</>}</li>)}</ul></td></tr>}
@@ -849,7 +922,7 @@ function LineImageButton({ p, check, patterns }: { p: Patient; check: TongueChec
         name: p.name.replace(/（架空）/, ''),
         date: check.date,
         photo,
-        types: chosen.map((s) => ({ name: s.pattern.name, summary: s.pattern.summary })),
+        types: chosen.map((s) => ({ name: s.pattern.name, summary: s.pattern.summary, tcm: (() => { const l = s.pattern.tcm_links?.find((x) => x.label === '治し方の方針'); return l ? `東洋医学：${s.pattern.tcm_name}／${l.text}` : `東洋医学：${s.pattern.tcm_name}`; })() })),
         foods: [...new Set(chosen.flatMap((s) => s.pattern.foods))].slice(0, 4),
         moxa: moxa.map((i) => `${POINT_MAP[i].name}（${POINT_MAP[i].kana}）：${POINT_MAP[i].find}`).slice(0, 3),
         press: press.map((i) => `${POINT_MAP[i].name}（${POINT_MAP[i].kana}）：${POINT_MAP[i].find}`).slice(0, 2),
@@ -945,6 +1018,11 @@ function GuideTab({ patterns }: { patterns: TonguePatternDef[] }) {
     <div className="space-y-5">
       <Notice tone="info">舌の見え方を、東洋医学の見方と生理学（基礎医学）の見方で並べています。絵は見分けるための見本で、実際の色は照明やカメラで変わります。</Notice>
       <Card title="撮り方の見本"><PhotoGuide /></Card>
+      <Card title="東洋医学の基本（舌診と五行）">
+        <ul className="mb-3 list-disc space-y-1 pl-5 text-[14px]">{TONGUE_BASICS.map((t) => <li key={t}>{t}</li>)}</ul>
+        <GogyoTable />
+        <p className="mt-2 text-[12px] text-muted">見立ての説明では、関係する臓をこの表で色づけしています。</p>
+      </Card>
       <Card title="舌の部位">
         <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
           <TongueZoneMap zones={{}} size={180} />
@@ -1000,12 +1078,22 @@ function GuideTab({ patterns }: { patterns: TonguePatternDef[] }) {
           ))}
         </ul>
       </Card>
+      <Card title="食材の性質（薬膳）">
+        <p className="mb-2 text-[13px] text-muted">性（温める・冷ます）・味・入る臓（帰経）。本によって違いがあるため目安です。</p>
+        <div className="scroll-x">
+          <table className="w-full min-w-[420px] border-collapse text-[13px]">
+            <thead><tr>{['食材', '性', '味', '入る臓'].map((h) => <th key={h} className="border border-line bg-beige-50 px-2 py-1 text-left">{h}</th>)}</tr></thead>
+            <tbody>{FOOD_TCM.map((f) => <tr key={f.key}><td className="border border-line px-2 py-1">{f.name}</td><td className="border border-line px-2 py-1">{f.nature}</td><td className="border border-line px-2 py-1">{f.taste}</td><td className="border border-line px-2 py-1">{f.organs}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </Card>
       <Card title="見立ての一覧">
         <ul className="divide-y divide-line">
           {patterns.map((p) => (
             <li key={p.id} className="py-2.5">
               <p className="font-bold text-brand">{p.name}<span className="ml-2 text-[13px] font-normal text-muted">{p.tcm_name}</span></p>
               <p className="text-[14px]">{p.summary}</p>
+              {(p.tcm_links ?? []).filter((l) => l.label === '治し方の方針' || l.label === '臓腑').map((l) => <p key={l.label} className="text-[13px] text-muted">{l.label}：{l.text}</p>)}
             </li>
           ))}
         </ul>
@@ -1033,6 +1121,7 @@ function PointsTab() {
                   <p><b className="text-[15px]">{p.name}</b><span className="ml-1 text-muted">（{p.kana}・{p.meridian} {p.code}）</span>{!p.moxa && <Badge tone="muted" className="ml-1">ツボ押し向き</Badge>}{p.avoidPregnancy && <Badge tone="warn" className="ml-1">妊娠中は避ける</Badge>}</p>
                   <p>探し方：{p.find}</p>
                   <p className="text-muted">{p.effect}</p>
+                  {p.tcm && <p className="text-[13px] text-amber-800">東洋医学：{p.tcm}</p>}
                 </li>
               ))}
             </ul>
@@ -1050,10 +1139,10 @@ const EDIT_NUTRIENTS: NutrientKey[] = ['protein', 'k', 'mg', 'ca', 'fe', 'zn', '
 
 function PatternEditor({ open, value, onClose, onSave }: { open: boolean; value: TonguePatternDef | null; onClose: () => void; onSave: (p: TonguePatternDef) => void }) {
   const [d, setD] = useState<TonguePatternDef | null>(value);
-  const [txt, setTxt] = useState({ physio: '', foods: '', lifestyle: '', supps: '' });
+  const [txt, setTxt] = useState({ physio: '', foods: '', lifestyle: '', supps: '', links: '' });
   useEffect(() => {
     setD(value);
-    if (value) setTxt({ physio: value.physio.join('\n'), foods: value.foods.join('\n'), lifestyle: value.lifestyle.join('\n'), supps: value.supplements.map((s) => [s.name, s.why, s.caution].join('｜')).join('\n') });
+    if (value) setTxt({ physio: value.physio.join('\n'), foods: value.foods.join('\n'), lifestyle: value.lifestyle.join('\n'), supps: value.supplements.map((s) => [s.name, s.why, s.caution].join('｜')).join('\n'), links: (value.tcm_links ?? []).map((l) => `${l.label}｜${l.text}`).join('\n') });
   }, [value]);
   if (!d) return null;
   const set = <K extends keyof TonguePatternDef>(k: K, v: TonguePatternDef[K]) => setD((x) => (x ? { ...x, [k]: v } : x));
@@ -1069,6 +1158,7 @@ function PatternEditor({ open, value, onClose, onSave }: { open: boolean; value:
       ...d,
       physio: lines(txt.physio), foods: lines(txt.foods), lifestyle: lines(txt.lifestyle),
       supplements: lines(txt.supps).map((l) => { const [name, why = '', caution = ''] = l.split(/[｜|]/).map((x) => x.trim()); return { name, why, caution }; }).filter((s) => s.name),
+      tcm_links: lines(txt.links).map((l) => { const [label, ...rest] = l.split(/[｜|]/); return { label: label.trim(), text: rest.join('｜').trim() }; }).filter((l) => l.label && l.text),
     });
   };
   const trig = (id: string, label: string) => {
@@ -1090,6 +1180,8 @@ function PatternEditor({ open, value, onClose, onSave }: { open: boolean; value:
           <Field label="ひとことで"><TextInput value={d.summary} onChange={(e) => set('summary', e.target.value)} /></Field>
         </div>
         <Field label="東洋医学での見方"><TextArea value={d.tcm} onChange={(e) => set('tcm', e.target.value)} /></Field>
+        <Field label="東洋医学の関連" hint="1行に1つ。「見出し｜内容」の形（例：治し方の方針｜温陽利水）"><TextArea value={txt.links} onChange={(e) => setTxt((x) => ({ ...x, links: e.target.value }))} className="min-h-[140px]" /></Field>
+        <Field group label="関係する五臓（五行の表で色づけ）"><div className="flex flex-wrap gap-1.5">{GOGYO_ORGANS.map((o) => <Toggle key={o} on={(d.organs ?? []).includes(o)} onClick={() => set('organs', (d.organs ?? []).includes(o) ? (d.organs ?? []).filter((x) => x !== o) : [...(d.organs ?? []), o])}>{o}</Toggle>)}</div></Field>
         <Field label="生理学（基礎医学）での説明" hint="1行に1つ"><TextArea value={txt.physio} onChange={(e) => setTxt((x) => ({ ...x, physio: e.target.value }))} className="min-h-[140px]" /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="食事" hint="1行に1つ"><TextArea value={txt.foods} onChange={(e) => setTxt((x) => ({ ...x, foods: e.target.value }))} className="min-h-[140px]" /></Field>

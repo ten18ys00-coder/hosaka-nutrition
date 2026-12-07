@@ -4,7 +4,7 @@ export interface LineImageInput {
   name: string;
   date: string;
   photo: string | null;
-  types: { name: string; summary: string }[];
+  types: { name: string; summary: string; tcm?: string }[];
   foods: string[];
   moxa: string[];
   press: string[];
@@ -79,6 +79,10 @@ export async function makeLineImage(d: LineImageInput): Promise<Blob> {
       for (const ln of wrap(ctx, t.name, textW)) { if (paint) { ctx.fillStyle = GREEN; ctx.fillText(ln, textX, ty); } ty += 52; }
       ctx.font = `400 28px ${FONT}`;
       for (const ln of wrap(ctx, t.summary, textW)) { if (paint) { ctx.fillStyle = INK; ctx.fillText(ln, textX, ty); } ty += 40; }
+      if (t.tcm) {
+        ctx.font = `400 25px ${FONT}`;
+        for (const ln of wrap(ctx, t.tcm, textW)) { if (paint) { ctx.fillStyle = '#8a5a10'; ctx.fillText(ln, textX, ty); } ty += 36; }
+      }
       ty += 18;
     }
     if (!d.types.length) { ctx.font = `400 30px ${FONT}`; if (paint) { ctx.fillStyle = INK; ctx.fillText('大きな偏りは見られません', textX, ty); } ty += 44; }
