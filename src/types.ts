@@ -377,11 +377,12 @@ export interface TongueLearn extends BaseEntity {
 
 // ---- 研究ノート（論文の自動収集） ----
 export interface Paper extends BaseEntity {
-  source: 'PubMed';
-  pmid: string;
+  source: 'PubMed' | 'J-STAGE';
+  pmid?: string | null;
   pmcid?: string | null;
   doi?: string | null;
   title: string;
+  title_en?: string | null;
   journal: string;
   pub_date: string;
   year?: number | null;
@@ -410,6 +411,8 @@ export interface Paper extends BaseEntity {
 export interface PaperTopic extends BaseEntity {
   label: string;
   query: string;
+  /** J-STAGE（日本の論文）用の日本語の検索語。1つが「語 語」（スペースはAND） */
+  ja?: string[];
   enabled?: boolean;
   evidence?: 'high' | 'all';
   nutrients?: NutrientKey[];
@@ -417,6 +420,7 @@ export interface PaperTopic extends BaseEntity {
 }
 
 export interface PaperMeta extends BaseEntity {
+  source?: 'pubmed' | 'jstage';
   last_run?: string;
   by?: string;
   added?: number;

@@ -13,4 +13,4 @@ export const SUPABASE_ANON_KEY =
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd5dnRobHdzaWNqaHJtc3prdmRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUzOTQ0MTMsImV4cCI6MjExMDk3MDQxM30.Ooe7rkuqLAd_9JfvBMXDTG8JjIkeJYmvM-8FjEeM5Sg';
 // 院のアカウント（姿勢アプリの院コード「hosaka」と同じ。パスコードも共通）
 export const CLINIC_LOGIN_EMAIL = 'hosaka@shisei.hosaka-seikotsuin.com';
-export const APP_VERSION = 'v1.5';
+export const APP_VERSION = 'v1.5.1';
